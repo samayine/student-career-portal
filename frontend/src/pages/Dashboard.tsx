@@ -2,10 +2,9 @@ import ResumeDownload from "@/components/ResumeDownload"
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
-import { jobsApi, applicationsApi, savedJobsApi, type JobListItem, type ApplicationWithJob } from "@/api/jobs"
+import { applicationsApi, savedJobsApi, type JobListItem, type ApplicationWithJob } from "@/api/jobs"
 import {
   Briefcase,
-  Users,
   Plus,
   Clock,
   CheckCircle2,
@@ -21,7 +20,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { CompanyMark } from "@/features/jobs/CompanyMark"
-import { accepting, jobTypes } from "@/features/jobs/presentation"
+import EmployerDashboard from "@/features/employer/EmployerDashboard"
 import { JobCard } from "@/features/jobs/JobCard"
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -417,118 +416,13 @@ function StudentDashboard() {
   )
 }
 
-// ─── Employer Dashboard ────────────────────────────────────────────────────
-
-function EmployerDashboard() {
-  const { token } = useAuth()
-  const [jobs, setJobs] = useState<JobListItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    // Load only jobs posted by the employer
-    if (!token) return
-    jobsApi
-      .list({ limit: 50, posted_by_me: true }, token)
-      .then(setJobs)
-      .catch(console.error)
-      .finally(() => setIsLoading(false))
-  }, [token])
-
-  const totalApplicants = jobs.reduce((sum, j) => sum + j.application_count, 0)
-
-  return (
-    <div className="space-y-6">
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        {[
-          { label: "Active Postings", value: jobs.filter(j => accepting(j)).length, icon: Briefcase, accent: "from-primary/20 to-primary/5", iconColor: "text-primary", borderColor: "border-primary/20" },
-          { label: "Total Applicants", value: totalApplicants, icon: Users, accent: "from-secondary/20 to-secondary/5", iconColor: "text-secondary", borderColor: "border-secondary/20" },
-        ].map((stat) => (
-          <div key={stat.label} className={`bg-gradient-to-br ${stat.accent} rounded-2xl p-5 border ${stat.borderColor} shadow-sm`}>
-            <div className="flex items-center justify-between mb-3">
-              <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
-              <span className="text-label-sm text-muted-foreground uppercase tracking-wider">{stat.label}</span>
-            </div>
-            <p className="font-heading text-display-sm font-bold text-foreground tracking-tight">{stat.value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Posted jobs */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-heading text-headline-sm font-bold text-foreground">Your Job Postings</h2>
-          <Link to="/post-job">
-            <button className="flex items-center gap-1.5 px-4 py-2 bg-primary-container hover:bg-primary-container/90 text-white text-label-md font-semibold rounded-xl transition-all shadow-sm">
-              <Plus className="w-3.5 h-3.5" /> Post a Job
-            </button>
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="space-y-3">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-20 bg-card border border-border/20 rounded-2xl animate-pulse" />
-            ))}
-          </div>
-        ) : jobs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center border border-border/20 rounded-2xl bg-card shadow-sm">
-            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
-              <Briefcase className="w-7 h-7 text-muted-foreground" />
-            </div>
-            <h3 className="font-heading text-headline-sm font-semibold mb-1 text-foreground">No job postings yet</h3>
-            <p className="text-body-sm text-muted-foreground mb-5 max-w-xs">
-              Create your first job posting to start receiving applications.
-            </p>
-            <Link to="/post-job">
-              <button className="px-5 py-2 bg-primary-container hover:bg-primary-container/90 text-white text-label-md font-semibold rounded-xl transition-all shadow-sm">
-                Post a Job
-              </button>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {jobs.map((job) => (
-              <div
-                key={job.id}
-                className="bg-card border border-border/20 rounded-2xl p-4 flex items-center gap-4 hover:border-primary/30 hover:shadow-card-hover transition-all duration-200 group"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="font-heading text-headline-sm font-semibold truncate text-foreground group-hover:text-primary transition-colors">{job.title}</p>
-                  <p className="text-body-sm text-muted-foreground">
-                    {jobTypes[job.job_type]}
-                    {job.location && ` · ${job.location}`}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4 flex-shrink-0">
-                  <div className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
-                    <Users className="w-4 h-4" />
-                    {job.application_count}
-                  </div>
-                  <span className={`text-label-sm font-semibold px-3 py-1 rounded-full border ${
-                    accepting(job)
-                      ? "bg-status-accepted/10 text-status-accepted border-status-accepted/25"
-                      : "bg-muted text-muted-foreground border-border/20"
-                  }`}>
-                    {accepting(job) ? "Active" : job.status === "draft" ? "Draft" : "Closed"}
-                  </span>
-                  <Link aria-label={`Manage ${job.title}`} to={`/employer/jobs/${job.id}`}>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ─── Dashboard Page ────────────────────────────────────────────────────────
 
 export default function Dashboard() {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
+  if (token && (user?.role === "employer" || user?.role === "admin")) {
+    return <EmployerDashboard token={token} />
+  }
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pt-16">
@@ -539,27 +433,19 @@ export default function Dashboard() {
             <div className="flex items-center gap-2 mb-1.5">
               <Sparkles className="w-4 h-4 text-secondary" />
               <span className="text-label-sm text-secondary uppercase tracking-wider font-semibold">
-                {user?.role === "employer" ? "Employer" : "Student"} Command Center
+                Student dashboard
               </span>
             </div>
             <h1 className="font-heading text-headline-lg text-foreground tracking-tight">
               Welcome back, {user?.first_name}!
             </h1>
             <p className="text-body-md text-muted-foreground mt-0.5">
-              {user?.role === "employer"
-                ? "Manage your postings and review applicants."
-                : "Track your applications and discover new opportunities."}
+              Track your applications and discover new opportunities.
             </p>
           </div>
         </div>
 
-        {user?.role === "student" ? (
-          <StudentDashboard />
-        ) : user?.role === "employer" ? (
-          <EmployerDashboard />
-        ) : (
-          <p className="text-muted-foreground">Select a role to continue.</p>
-        )}
+        <StudentDashboard />
       </div>
     </div>
   )

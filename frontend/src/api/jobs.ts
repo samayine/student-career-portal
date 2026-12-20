@@ -48,17 +48,35 @@ export interface Job extends JobListItem {
   updated_at: string;
 }
 
-export interface JobCreate {
-  title: string;
-  description: string;
-  requirements?: string;
-  location?: string;
-  is_remote: boolean;
-  job_type: JobType;
-  salary_min?: number;
-  salary_max?: number;
-  deadline?: string;
-  company_id: string;
+export type PostingFields = Pick<Job,
+  "title" | "description" | "requirements" | "location" | "is_remote" |
+  "job_type" | "salary_min" | "salary_max" | "deadline"
+>
+export type JobCreate = Pick<PostingFields, "title" | "description" | "job_type" | "is_remote">
+  & Partial<PostingFields> & { company_id: string }
+export type JobUpdate = Partial<PostingFields> & { status?: JobStatus }
+export type PostingState = "open" | "closed" | "expired" | "draft"
+export type StageCounts = Record<ApplicationStatus, number>
+
+export interface HiringSummary {
+  postings: number
+  open_postings: number
+  last_seven_days: number
+  stages: StageCounts
+}
+
+export interface CandidatePage {
+  items: ApplicationWithStudent[]
+  total: number
+  stages: StageCounts
+}
+
+export interface CandidateQuery {
+  q: string
+  stage: ApplicationStatus | ""
+  sort: "newest" | "oldest" | "name"
+  limit: number
+  skip: number
 }
 
 export interface Application {
@@ -86,17 +104,27 @@ export interface JobQuery {
   job_type?: JobType
   is_remote?: boolean
   posted_by_me?: boolean
+  posting_state?: PostingState
   skip?: number
   limit?: number
   sort?: "newest" | "salary" | "applicants"
 }
 
+function queryString(params: JobQuery | CandidateQuery) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value))
+  }
+  return query.toString()
+}
+
 export const jobsApi = {
+  hiringSummary(token: string, signal?: AbortSignal): Promise<HiringSummary> {
+    return apiFetch("/me/hiring-summary", { signal }, token)
+  },
+
   async search(params: JobQuery, signal?: AbortSignal, token?: string) {
-    const query = new URLSearchParams()
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== "") query.set(key, String(value))
-    }
+    const query = queryString(params)
     const response = await request(`/jobs?${query}`, { signal }, token)
     const items: JobListItem[] = await response.json()
     return { items, total: Number(response.headers.get("X-Total-Count") ?? items.length) }
@@ -114,7 +142,7 @@ export const jobsApi = {
     return apiFetch("/jobs", { method: "POST", body: JSON.stringify(data) }, token);
   },
 
-  update(id: string, data: Partial<JobCreate> & { status?: JobStatus }, token: string): Promise<Job> {
+  update(id: string, data: JobUpdate, token: string): Promise<Job> {
     return apiFetch(`/jobs/${id}`, { method: "PUT", body: JSON.stringify(data) }, token);
   },
 
@@ -174,6 +202,10 @@ export const applicationsApi = {
     return apiFetch(`/jobs/${jobId}/apply`, { method: "POST", body: JSON.stringify(data) }, token);
   },
 
+  pipeline(jobId: string, params: CandidateQuery, token: string, signal: AbortSignal): Promise<CandidatePage> {
+    return apiFetch(`/jobs/${jobId}/pipeline?${queryString(params)}`, { signal }, token)
+  },
+
   listForJob(jobId: string, token: string): Promise<ApplicationWithStudent[]> {
     return apiFetch(`/jobs/${jobId}/applications`, {}, token);
   },
@@ -185,11 +217,12 @@ export const applicationsApi = {
   updateStatus(
     applicationId: string,
     status: ApplicationStatus,
-    token: string
+    token: string,
+    expectedStatus?: ApplicationStatus
   ): Promise<Application> {
     return apiFetch(
       `/applications/${applicationId}/status`,
-      { method: "PATCH", body: JSON.stringify({ status }) },
+      { method: "PATCH", body: JSON.stringify({ status, expected_status: expectedStatus }) },
       token
     );
   },

@@ -82,8 +82,8 @@ export default {
         "3xl": "1.5rem",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        heading: ["'Plus Jakarta Sans'", "Inter", "system-ui", "sans-serif"],
+        sans: ["Geist Variable", "system-ui", "sans-serif"],
+        heading: ["Geist Variable", "system-ui", "sans-serif"],
       },
       fontSize: {
         "display-hero": ["40px", { lineHeight: "48px", letterSpacing: "-0.03em", fontWeight: "700" }],

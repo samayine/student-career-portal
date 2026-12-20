@@ -8,13 +8,16 @@ export default function Login() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState("")
+  const location = useLocation()
+  const oauthError = new URLSearchParams(location.search).get("error")
+  const [error, setError] = useState(oauthError === "provider_unavailable"
+    ? "This provider is not configured. Sign in with email and password."
+    : oauthError ? "Sign-in failed. Try again or use your password." : "")
   const [isLoading, setIsLoading] = useState(false)
 
   const { login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const from = (location.state as any)?.from?.pathname || "/dashboard"
+  const from = location.state?.from?.pathname || "/dashboard"
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -32,7 +35,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen pt-16 flex">
       {/* ─── Left Branded Panel ─── */}
       <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-gradient-to-br from-[hsl(var(--primary-container))] via-[hsl(var(--secondary-container))] to-[hsl(245,50%,15%)]">
         {/* Gradient mesh overlay */}
@@ -54,19 +57,7 @@ export default function Login() {
             Connect with top employers, track your applications, and launch your career — all in one place.
           </p>
 
-          {/* Floating stat bubbles */}
-          <div className="flex flex-wrap items-center justify-center gap-4 mt-12">
-            {[
-              { label: "Jobs", value: "12K+" },
-              { label: "Companies", value: "500+" },
-              { label: "Placement", value: "95%" },
-            ].map((stat) => (
-              <div key={stat.label} className="px-5 py-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-center">
-                <p className="font-heading text-headline-sm text-white font-bold">{stat.value}</p>
-                <p className="text-label-sm text-white/60 uppercase tracking-wider">{stat.label}</p>
-              </div>
-            ))}
-          </div>
+
         </div>
 
         {/* Decorative shapes */}
@@ -90,7 +81,7 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="p-3 rounded-xl bg-status-rejected/10 border border-status-rejected/20 text-status-rejected text-body-sm">
+              <div role="alert" className="p-3 rounded-xl bg-status-rejected/10 border border-status-rejected/20 text-status-rejected text-body-sm">
                 {error}
               </div>
             )}
@@ -116,9 +107,6 @@ export default function Login() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="password" className="text-label-md font-semibold text-foreground">Password</label>
-                <Link to="#" className="text-label-sm text-primary hover:underline underline-offset-4 font-medium">
-                  Forgot password?
-                </Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -133,18 +121,13 @@ export default function Login() {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-            </div>
-
-            {/* Remember me */}
-            <div className="flex items-center gap-2">
-              <input type="checkbox" id="remember" className="w-4 h-4 rounded border-border accent-primary" />
-              <label htmlFor="remember" className="text-body-sm text-muted-foreground">Remember me</label>
             </div>
 
             {/* Submit */}

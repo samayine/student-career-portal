@@ -1,41 +1,23 @@
-import { useEffect, useState } from "react"
-import { useNavigate, useSearchParams, Link } from "react-router-dom"
+import { authApi } from "@/api/auth"
+import { useEffect, useRef, useState } from "react"
+import { useNavigate, Link } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
 import { Sparkles, AlertCircle, ArrowLeft } from "lucide-react"
 
 export default function OAuthCallback() {
-  const [searchParams] = useSearchParams()
+  const started = useRef(false)
   const navigate = useNavigate()
-  const { loginWithToken } = useAuth()
+  const { loginWithToken, isLoading } = useAuth()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const token = searchParams.get("token")
-    const errorParam = searchParams.get("error")
-
-    if (errorParam) {
-      setError(
-        errorParam === "google_token_exchange_failed"
-          ? "Failed to exchange token with Google."
-          : errorParam === "github_token_exchange_failed"
-          ? "Failed to exchange token with GitHub."
-          : `Authentication failed: ${errorParam.replace(/_/g, " ")}`
-      )
-      return
-    }
-
-    if (token) {
-      loginWithToken(token)
-        .then(() => {
-          navigate("/dashboard", { replace: true })
-        })
-        .catch((err) => {
-          setError(err?.message || "Failed to establish user session")
-        })
-    } else {
-      setError("No authentication token provided by identity provider.")
-    }
-  }, [searchParams, loginWithToken, navigate])
+    if (isLoading || started.current) return
+    started.current = true
+    authApi.oauthSession()
+      .then(({ access_token }) => loginWithToken(access_token))
+      .then(() => navigate("/dashboard", { replace: true }))
+      .catch(() => setError("Your sign-in session has expired. Please try again."))
+  }, [isLoading, loginWithToken, navigate])
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">

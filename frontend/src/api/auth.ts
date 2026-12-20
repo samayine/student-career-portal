@@ -1,3 +1,5 @@
+import { apiFetch, API_URL } from "./client"
+
 export interface User {
   id: string;
   email: string;
@@ -14,52 +16,29 @@ export interface Token {
   token_type: string;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+export type Credentials = { email: string; password: string }
+export type Registration = Credentials & Pick<User, "first_name" | "last_name"> & {
+  role: "student" | "employer"
+}
 
 export const authApi = {
-  async register(data: any): Promise<User> {
-    const response = await fetch(`${API_URL}/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || "Failed to register");
-    }
-    
-    return response.json();
+  register(data: Registration): Promise<User> {
+    return apiFetch("/auth/register", { method: "POST", body: JSON.stringify(data) })
   },
 
-  async login(data: any): Promise<Token> {
-    // OAuth2 expects form-urlencoded data for login
-    const formData = new URLSearchParams();
-    formData.append("username", data.email);
-    formData.append("password", data.password);
-    
-    const response = await fetch(`${API_URL}/auth/login`, {
+  login({ email, password }: Credentials): Promise<Token> {
+    return apiFetch("/auth/login", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData,
-    });
-    
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || "Invalid credentials");
-    }
-    
-    return response.json();
+      body: new URLSearchParams({ username: email, password }),
+    })
   },
 
-  async getMe(token: string): Promise<User> {
-    const response = await fetch(`${API_URL}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    
-    if (!response.ok) throw new Error("Not authenticated");
-    
-    return response.json();
+  oauthSession(): Promise<Pick<Token, "access_token">> {
+    return apiFetch("/auth/oauth/session", { method: "POST", credentials: "include" })
+  },
+
+  getMe(token: string): Promise<User> {
+    return apiFetch("/auth/me", {}, token)
   },
 
   getOAuthUrl(provider: "google" | "github", role: string = "student"): string {

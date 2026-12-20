@@ -15,6 +15,8 @@ def hash_password(password: str) -> str:
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain-text password against its bcrypt hash."""
+    if len(plain_password.encode()) > 72:
+        return False
     return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
 
 

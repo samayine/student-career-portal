@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, EmailStr
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.user import UserRole
 
@@ -11,9 +13,19 @@ class UserBase(BaseModel):
     last_name: str
 
 
+PublicRole = Literal[UserRole.STUDENT, UserRole.EMPLOYER]
+
+
 class UserCreate(UserBase):
-    password: str
-    role: UserRole = UserRole.STUDENT
+    password: str = Field(min_length=8)
+    role: PublicRole = UserRole.STUDENT
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_size(cls, password: str) -> str:
+        if len(password.encode()) > 72:
+            raise ValueError("Password must fit within 72 UTF-8 bytes")
+        return password
 
 
 class UserUpdate(BaseModel):

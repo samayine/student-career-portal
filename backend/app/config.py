@@ -1,3 +1,7 @@
+import secrets
+import warnings
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,7 +15,16 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/career_portal"
 
     # ── JWT Authentication ────────────────────────────────────
-    SECRET_KEY: str = "dev-secret-key-change-in-production"
+    SECRET_KEY: str = ""
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def signing_key(cls, value: str) -> str:
+        if not value or value.startswith(("your-", "dev-secret-")):
+            warnings.warn("Set SECRET_KEY to persist sessions across API restarts.", stacklevel=2)
+            return secrets.token_urlsafe(48)
+        return value
+
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

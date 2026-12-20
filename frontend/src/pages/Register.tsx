@@ -1,16 +1,17 @@
 import { useState } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useNavigate, Link, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
 import { authApi } from "@/api/auth"
 import { Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, Briefcase, GraduationCap } from "lucide-react"
 
 export default function Register() {
+  const [params] = useSearchParams()
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
     email: "",
     password: "",
-    role: "student",
+    role: (params.get("role") === "employer" ? "employer" : "student") as "student" | "employer",
   })
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -46,7 +47,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen pt-16 flex">
       {/* ─── Left Branded Panel ─── */}
       <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-gradient-to-br from-[hsl(var(--primary-container))] via-[hsl(var(--secondary-container))] to-[hsl(245,50%,15%)]">
         {/* Gradient mesh overlay */}
@@ -65,7 +66,7 @@ export default function Register() {
             Accelerate your career<br />from campus to industry.
           </h2>
           <p className="text-body-lg text-white/70 max-w-sm">
-            Join thousands of students and top employers connecting across internships, full-time roles, and mentorship.
+            Find an internship, apply for your first full-time role, or hire students for your team.
           </p>
 
           {/* Feature Badges */}
@@ -78,7 +79,7 @@ export default function Register() {
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
               <Briefcase className="w-6 h-6 text-white mb-2" />
               <p className="font-heading text-headline-xs text-white font-bold">For Employers</p>
-              <p className="text-body-sm text-white/60 mt-1">Intuitive Kanban ATS and verified student applicants.</p>
+              <p className="text-body-sm text-white/60 mt-1">Review résumés and shortlist candidates.</p>
             </div>
           </div>
         </div>
@@ -104,7 +105,7 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-status-rejected/10 border border-status-rejected/20 text-status-rejected text-body-sm">
+              <div role="alert" className="p-3 rounded-xl bg-status-rejected/10 border border-status-rejected/20 text-status-rejected text-body-sm">
                 {error}
               </div>
             )}
@@ -205,11 +206,12 @@ export default function Register() {
                   value={formData.password}
                   onChange={handleChange}
                   className="w-full h-11 pl-10 pr-10 rounded-xl border border-border/20 bg-[hsl(var(--surface-lowest))] text-body-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 placeholder:text-muted-foreground/50 transition-all"
-                  placeholder="At least 6 characters"
-                  minLength={6}
+                  placeholder="At least 8 characters"
+                  minLength={8}
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >

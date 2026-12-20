@@ -1,14 +1,14 @@
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.job import Job, JobApplication
+from app.models.job import ApplicationStatus, Job, JobApplication
 from app.models.user import User, UserRole
 from app.schemas.job import (
     ApplicationCreate,
@@ -16,9 +16,11 @@ from app.schemas.job import (
     ApplicationReadWithJob,
     ApplicationReadWithStudent,
     ApplicationStatusUpdate,
+    CandidatePage,
 )
 from app.services.applications import submit_application
-from app.utils.exceptions import ForbiddenException, NotFoundException
+from app.services.hiring import CandidateSort, candidate_page
+from app.utils.exceptions import ConflictException, ForbiddenException, NotFoundException
 
 router = APIRouter(tags=["Applications"])
 
@@ -37,23 +39,38 @@ async def apply_to_job(
     return await submit_application(db, current_user, job_id, application_in)
 
 
-@router.get("/jobs/{job_id}/applications", response_model=List[ApplicationReadWithStudent])
-async def list_job_applications(
+async def require_job_access(
     job_id: UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
-    """
-    List all applications for a job. Employer (job poster) or admin only.
-    """
-    result = await db.execute(select(Job).where(Job.id == job_id))
-    job = result.scalar_one_or_none()
-    if not job:
-        raise NotFoundException(detail="Job not found")
+) -> None:
+    owner_id = await db.scalar(select(Job.posted_by).where(Job.id == job_id))
+    if owner_id is None:
+        raise NotFoundException("Job")
+    if owner_id != current_user.id and current_user.role != UserRole.ADMIN:
+        raise ForbiddenException("Access denied")
 
-    if job.posted_by != current_user.id and current_user.role != UserRole.ADMIN:
-        raise ForbiddenException(detail="Access denied")
 
+@router.get("/jobs/{job_id}/pipeline", dependencies=[Depends(require_job_access)])
+async def get_pipeline(
+    job_id: UUID,
+    q: str = Query("", max_length=200),
+    stage: ApplicationStatus | None = None,
+    sort: CandidateSort = "newest",
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> CandidatePage:
+    return await candidate_page(db, job_id, q, stage, sort, skip, limit)
+
+
+@router.get(
+    "/jobs/{job_id}/applications",
+    response_model=List[ApplicationReadWithStudent],
+    dependencies=[Depends(require_job_access)],
+)
+async def list_job_applications(job_id: UUID, db: AsyncSession = Depends(get_db)):
+    """Full application list for existing API clients."""
     result = await db.execute(
         select(JobApplication)
         .options(selectinload(JobApplication.student))
@@ -78,6 +95,7 @@ async def update_application_status(
         select(JobApplication)
         .options(selectinload(JobApplication.job))
         .where(JobApplication.id == application_id)
+        .with_for_update()
     )
     application = result.scalar_one_or_none()
     if not application:
@@ -85,6 +103,9 @@ async def update_application_status(
 
     if application.job.posted_by != current_user.id and current_user.role != UserRole.ADMIN:
         raise ForbiddenException(detail="Access denied")
+
+    if status_update.expected_status and status_update.expected_status != application.status:
+        raise ConflictException("This application changed since you opened it. Refresh before updating.")
 
     application.status = status_update.status
     await db.commit()

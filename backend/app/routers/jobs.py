@@ -14,11 +14,13 @@ from app.models.user import User, UserRole
 from app.schemas.job import (
     CompanyCreate,
     CompanyRead,
+    HiringSummary,
     JobCreate,
     JobListItem,
     JobRead,
     JobUpdate,
 )
+from app.services.hiring import hiring_summary, open_posting, validate_posting
 from app.utils.exceptions import BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -27,12 +29,11 @@ company_router = APIRouter(prefix="/companies", tags=["Companies"])
 
 # ─── Helper ───────────────────────────────────────────────────────────────────
 
-async def _get_job_or_404(job_id: UUID, db: AsyncSession) -> Job:
-    result = await db.execute(
-        select(Job)
-        .options(selectinload(Job.company))
-        .where(Job.id == job_id)
-    )
+async def _get_job_or_404(job_id: UUID, db: AsyncSession, *, lock: bool = False) -> Job:
+    statement = select(Job).options(selectinload(Job.company)).where(Job.id == job_id)
+    if lock:
+        statement = statement.with_for_update()
+    result = await db.execute(statement)
     job = result.scalar_one_or_none()
     if not job:
         raise NotFoundException(detail="Job not found")
@@ -93,6 +94,7 @@ async def list_jobs(
     job_type: Optional[JobType] = Query(None),
     is_remote: Optional[bool] = Query(None),
     posted_by_me: Optional[bool] = Query(False),
+    posting_state: Literal["open", "closed", "expired", "draft"] | None = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     current_user: Optional[User] = Depends(get_optional_current_user),
@@ -106,11 +108,15 @@ async def list_jobs(
         if current_user.role not in (UserRole.EMPLOYER, UserRole.ADMIN):
             raise ForbiddenException()
         q = q.where(Job.posted_by == current_user.id)
+        if posting_state:
+            q = q.where({
+                "open": open_posting(),
+                "expired": (Job.status == JobStatus.ACTIVE) & (Job.deadline <= func.now()),
+                "closed": Job.status == JobStatus.CLOSED,
+                "draft": Job.status == JobStatus.DRAFT,
+            }[posting_state])
     else:
-        q = q.where(
-            Job.status == JobStatus.ACTIVE,
-            Job.deadline.is_(None) | (Job.deadline > func.now()),
-        )
+        q = q.where(open_posting())
 
     if keyword:
         q = q.where(
@@ -181,6 +187,7 @@ async def create_job(
         raise ForbiddenException(detail="You can only post jobs for your own company")
 
     job = Job(**job_in.model_dump(), posted_by=current_user.id)
+    validate_posting(job, check_deadline=True)
     db.add(job)
     await db.commit()
 
@@ -195,7 +202,7 @@ async def update_job(
     db: AsyncSession = Depends(get_db),
 ):
     """Update a job posting. Only the poster or admin can update."""
-    job = await _get_job_or_404(job_id, db)
+    job = await _get_job_or_404(job_id, db, lock=True)
 
     if job.posted_by != current_user.id and current_user.role != UserRole.ADMIN:
         raise ForbiddenException(detail="You can only edit your own job postings")
@@ -204,6 +211,9 @@ async def update_job(
     for key, value in update_data.items():
         setattr(job, key, value)
 
+    validate_posting(
+        job, check_deadline="deadline" in update_data or job_update.status == JobStatus.ACTIVE
+    )
     await db.commit()
     await db.refresh(job)
     return job
@@ -216,7 +226,7 @@ async def delete_job(
     db: AsyncSession = Depends(get_db),
 ):
     """Soft-delete (close) a job. Only poster or admin."""
-    job = await _get_job_or_404(job_id, db)
+    job = await _get_job_or_404(job_id, db, lock=True)
 
     if job.posted_by != current_user.id and current_user.role != UserRole.ADMIN:
         raise ForbiddenException(detail="You can only delete your own job postings")
@@ -228,6 +238,17 @@ async def delete_job(
 # ─── Save / Bookmark Jobs (Students) ─────────────────────────────────────────
 
 me_router = APIRouter(prefix="/me", tags=["Me"])
+
+
+@me_router.get("/hiring-summary", response_model=HiringSummary)
+async def get_hiring_summary(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """All postings owned by this employer, independent of listing filters or page."""
+    if current_user.role not in (UserRole.EMPLOYER, UserRole.ADMIN):
+        raise ForbiddenException()
+    return await hiring_summary(db, current_user.id)
 
 
 @router.post("/{job_id}/save", status_code=status.HTTP_204_NO_CONTENT)

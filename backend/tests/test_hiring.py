@@ -8,13 +8,13 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.config import settings
 from app.database import get_db
 from app.main import app
-from app.models.job import Company, Job, JobStatus
+from app.models.job import Company, Job, JobApplication, JobStatus
 from app.models.user import StudentProfile, User, UserRole
 from app.utils.security import create_access_token
 
@@ -166,3 +166,104 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
         for headers, expected in [(self.peer, 404), (self.owner, 404), (self.student, 200)]:
             result = await self.client.get(f"resumes/{name}", headers=headers)
             self.assertEqual(result.status_code, expected)
+
+    async def test_summary_counts_all_owned_postings_independent_of_page(self):
+        async with self.sessions.begin() as db:
+            first = await db.get(Job, self.job)
+            db.add_all([
+                Job(company_id=first.company_id, posted_by=first.posted_by,
+                    title=f"Engineer {i}", description="Another opening")
+                for i in range(51)
+            ])
+        await self.client.post(f"jobs/{self.job}/apply", headers=self.student, json={})
+        await self.client.post(f"jobs/{self.second}/apply", headers=self.student, json={})
+        async with self.sessions.begin() as db:
+            await db.execute(
+                update(JobApplication).where(JobApplication.job_id == self.second)
+                .values(applied_at=datetime.now(timezone.utc) - timedelta(days=8))
+            )
+
+        summary = (await self.client.get("me/hiring-summary", headers=self.owner)).json()
+        self.assertEqual(summary["postings"], 56)
+        self.assertEqual(summary["open_postings"], 53)
+        self.assertEqual(summary["last_seven_days"], 1)
+        self.assertEqual(summary["stages"]["applied"], 2)
+        self.assertEqual(summary["stages"]["shortlisted"], 0)
+        for state, count in [("open", 53), ("closed", 1), ("expired", 1), ("draft", 1)]:
+            result = await self.client.get(
+                f"jobs?posted_by_me=true&limit=1&posting_state={state}", headers=self.owner
+            )
+            self.assertEqual(result.headers["X-Total-Count"], str(count))
+        other = (await self.client.get("me/hiring-summary", headers=self.other)).json()
+        self.assertEqual(other["postings"], 0)
+        self.assertEqual(sum(other["stages"].values()), 0)
+        self.assertEqual((await self.client.get("me/hiring-summary", headers=self.student)).status_code, 403)
+
+    async def test_pipeline_filters_pagination_and_conflict(self):
+        async with self.sessions.begin() as db:
+            student = await db.get(User, self.student_id)
+            student.first_name = "Ada"
+            student.last_name = "Lovelace"
+            email = student.email
+        for headers in [self.student, self.peer]:
+            await self.client.post(f"jobs/{self.job}/apply", headers=headers, json={})
+        path = f"jobs/{self.job}/pipeline"
+        for headers in [self.student, self.other]:
+            self.assertEqual((await self.client.get(path, headers=headers)).status_code, 403)
+        first = (await self.client.get(path + "?sort=name&limit=1", headers=self.owner)).json()
+        self.assertEqual(first["total"], 2)
+        self.assertEqual(len(first["items"]), 1)
+        self.assertEqual(first["items"][0]["student"]["first_name"], "Ada")
+        second = (await self.client.get(path + "?sort=name&limit=1&skip=1", headers=self.owner)).json()
+        self.assertNotEqual(first["items"][0]["id"], second["items"][0]["id"])
+
+        url = f"applications/{first['items'][0]['id']}/status"
+        change = {"status": "shortlisted", "expected_status": "applied"}
+        self.assertEqual((await self.client.patch(url, headers=self.owner, json=change)).status_code, 200)
+        stale = await self.client.patch(url, headers=self.owner, json=change | {"status": "rejected"})
+        self.assertEqual(stale.status_code, 409)
+        for query in ["ada LOVE", email.upper()]:
+            response = await self.client.get(path, headers=self.owner, params={"q": query, "stage": "applied"})
+            self.assertEqual(response.json()["total"], 0)
+            self.assertEqual(response.json()["stages"]["shortlisted"], 1)
+        page = (await self.client.get(path + "?stage=shortlisted", headers=self.owner)).json()
+        self.assertEqual(page["total"], 1)
+        self.assertEqual(page["stages"]["applied"], 1)
+        self.assertEqual(page["items"][0]["student"]["email"], email)
+
+    async def test_edit_validates_partial_updates_and_preserves_ownership(self):
+        path = f"jobs/{self.job}"
+        for headers in [self.student, self.other]:
+            denied = await self.client.put(path, headers=headers, json={"title": "New title"})
+            self.assertEqual(denied.status_code, 403)
+        for data, expected in [
+            ({"salary_min": 501}, 400), ({"title": None}, 422), ({"description": "short"}, 422),
+            ({"company_id": str(uuid4())}, 422), ({"deadline": "2020-01-01T01:00:00Z"}, 400),
+            ({"salary_min": 500, "salary_max": None, "title": "Updated title"}, 200),
+        ]:
+            result = await self.client.put(path, headers=self.owner, json=data)
+            self.assertEqual(result.status_code, expected, data)
+        edited = (await self.client.get(path, headers=self.owner)).json()
+        self.assertEqual(edited["title"], "Updated title")
+        self.assertIsNone(edited["salary_max"])
+        expired = f"jobs/{self.expired}"
+        result = await self.client.put(expired, headers=self.owner, json={"status": "active"})
+        self.assertEqual(result.status_code, 400)
+        result = await self.client.put(expired, headers=self.owner, json={"deadline": None})
+        self.assertEqual(result.status_code, 200)
+
+    async def test_publish_new_posting_and_clear_deadline(self):
+        company = (await self.client.get("companies/me", headers=self.owner)).json()
+        payload = {
+            "company_id": company["id"], "title": "Software engineer", "description": "Build a job portal.",
+            "salary_min": 100, "salary_max": 500, "deadline": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
+        }
+        invalid = await self.client.post("jobs", headers=self.owner, json=payload | {"salary_min": 700})
+        self.assertEqual(invalid.status_code, 400)
+        created = await self.client.post("jobs", headers=self.owner, json=payload)
+        self.assertEqual(created.status_code, 201)
+        job = created.json()
+        self.assertEqual(job["status"], "active")
+        self.assertEqual(job["application_count"], 0)
+        updated = await self.client.put(f"jobs/{job['id']}", headers=self.owner, json={"deadline": None})
+        self.assertIsNone(updated.json()["deadline"])

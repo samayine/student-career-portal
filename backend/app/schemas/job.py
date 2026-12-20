@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.user import UserRead
 from app.models.job import ApplicationStatus, JobStatus, JobType
@@ -37,29 +37,39 @@ class JobBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=255)
     description: str = Field(..., min_length=10)
     requirements: Optional[str] = None
-    location: Optional[str] = None
+    location: Optional[str] = Field(None, max_length=255)
     is_remote: bool = False
     job_type: JobType = JobType.FULL_TIME
-    salary_min: Optional[int] = Field(None, ge=0)
-    salary_max: Optional[int] = Field(None, ge=0)
+    salary_min: Optional[int] = Field(None, ge=0, le=2147483647)
+    salary_max: Optional[int] = Field(None, ge=0, le=2147483647)
     deadline: Optional[datetime] = None
 
 
 class JobCreate(JobBase):
+    model_config = ConfigDict(str_strip_whitespace=True)
     company_id: UUID
+    deadline: AwareDatetime | None = None
 
 
 class JobUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     title: Optional[str] = Field(None, min_length=3, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, min_length=10)
     requirements: Optional[str] = None
-    location: Optional[str] = None
+    location: Optional[str] = Field(None, max_length=255)
     is_remote: Optional[bool] = None
     job_type: Optional[JobType] = None
-    salary_min: Optional[int] = Field(None, ge=0)
-    salary_max: Optional[int] = Field(None, ge=0)
-    deadline: Optional[datetime] = None
+    salary_min: Optional[int] = Field(None, ge=0, le=2147483647)
+    salary_max: Optional[int] = Field(None, ge=0, le=2147483647)
+    deadline: AwareDatetime | None = None
     status: Optional[JobStatus] = None
+
+    @field_validator("title", "description", "is_remote", "job_type", "status")
+    @classmethod
+    def reject_explicit_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be cleared")
+        return value
 
 
 class JobRead(JobBase):
@@ -104,6 +114,7 @@ class ApplicationCreate(BaseModel):
 
 class ApplicationStatusUpdate(BaseModel):
     status: ApplicationStatus
+    expected_status: ApplicationStatus | None = None
 
 
 class ApplicationRead(BaseModel):
@@ -127,3 +138,16 @@ class ApplicationReadWithStudent(ApplicationRead):
 class ApplicationReadWithJob(ApplicationRead):
     """For student's 'my applications' view — includes job info."""
     job: JobListItem
+
+
+class HiringSummary(BaseModel):
+    postings: int
+    open_postings: int
+    last_seven_days: int
+    stages: dict[ApplicationStatus, int]
+
+
+class CandidatePage(BaseModel):
+    items: list[ApplicationReadWithStudent]
+    total: int
+    stages: dict[ApplicationStatus, int]

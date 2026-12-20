@@ -12,6 +12,14 @@ Start the API and web app below, then open [Ascent](http://localhost:5173). The 
 2. In a private window, sign in as `employer1@example.com`. Open that job from the dashboard, download the submitted résumé and shortlist the candidate.
 3. Refresh the student's dashboard to see the new status. The other employer, `employer2@example.com`, can manage only their own listings.
 
+## Employer workspace
+
+The hiring overview counts applications across all your postings. It shows which roles are still open, how many applications arrived in the last seven days, and which submissions are awaiting review. Use the posting filters to find a role, then open it to search by candidate name or email. Select a name to read the cover letter and download the résumé.
+
+The five stage filters show how many applicants match your search at each stage. Changing a stage updates the counts and the student's status. Use **Edit posting** to change a role, or **Close posting** to stop new applications while keeping existing candidates available for review.
+
+[Desktop overview](docs/hiring-overview.png) · [Candidate pipeline](docs/candidate-pipeline.png) · [Mobile review](docs/candidate-mobile.png) · [Browser test fixtures](frontend/tests/employer.spec.ts)
+
 ## Local setup
 
 Use Python 3.12, [uv](https://docs.astral.sh/uv/), PostgreSQL 16, Node.js 22.12+ and npm. Run each block from the repository root in a separate terminal.

@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# Ascent web app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React 19 client uses TypeScript, Vite, React Router and Tailwind CSS 3. Start with the [local setup](../README.md#local-setup).
 
-Currently, two official plugins are available:
+## Checks
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Run these commands from `frontend/`.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run lint -- --deny-warnings
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Playwright starts its own Vite server on port 5194 and supplies API responses from test fixtures. It needs no running database or OAuth credentials. To use installed Google Chrome instead of downloading Chromium, run `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`.
+
+## Search behavior
+
+A URL such as `/jobs?job_type=internship&is_remote=true&sort=salary&page=2` restores the search. Each page requests 12 results. Changing a filter starts on page one. Search requests are cancelled when the query changes. The total comes from the API's `X-Total-Count` response header.

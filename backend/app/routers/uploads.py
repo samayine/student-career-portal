@@ -1,49 +1,104 @@
-import os
-import shutil
-import uuid
 from pathlib import Path
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+import aiofiles
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import User
+from app.models.job import Job, JobApplication
+from app.models.user import User, UserRole
+from app.services.resumes import owned_resume, resume_path, valid_filename
+from app.utils.exceptions import BadRequestException, NotFoundException
 
 router = APIRouter(tags=["Uploads"])
 
-@router.post("/upload", response_model=dict, status_code=status.HTTP_201_CREATED)
-async def upload_file(
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user)
-):
-    """
-    Upload a file (e.g., resume or company logo) to the server.
-    Returns the URL to access the file.
-    """
-    # Simple validation: ensure it's a PDF or an image
-    allowed_types = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
-    if file.content_type not in allowed_types:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file type. Only PDF and images (JPG, PNG, WEBP) are allowed.",
-        )
 
-    # Validate file size by reading chunks, but FastAPI doesn't provide a direct size easily without reading.
-    # Alternatively, just save it and rely on web server limits, but here we just do a simple save.
-    
-    file_extension = Path(file.filename).suffix
-    unique_filename = f"{uuid.uuid4()}{file_extension}"
-    file_path = os.path.join(settings.UPLOAD_DIR, unique_filename)
+def image_type(header: bytes) -> str | None:
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if header.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    if header.startswith(b"RIFF") and header[8:12] == b"WEBP":
+        return "webp"
+    return None
 
+
+@router.get("/logos/{filename}", response_class=FileResponse)
+async def logo(filename: str):
+    stem, _, ext = filename.partition(".")
     try:
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Could not save file: {str(e)}"
-        )
+        if str(UUID(stem)) != stem or ext.lower() not in {"jpg", "jpeg", "png", "webp"}:
+            raise ValueError
+    except ValueError:
+        raise NotFoundException("Logo") from None
+    path = Path(settings.UPLOAD_DIR) / filename
+    if not path.is_file():
+        raise NotFoundException("Logo")
+    async with aiofiles.open(path, "rb") as file:
+        kind = image_type(await file.read(12))
+    if not kind:
+        raise NotFoundException("Logo")
+    return FileResponse(path, media_type=f"image/{kind}", headers={"X-Content-Type-Options": "nosniff"})
 
-    # Return the URL path
-    file_url = f"/uploads/{unique_filename}"
-    return {"url": file_url}
+
+@router.post("/upload", status_code=201)
+async def upload_file(file: UploadFile, current_user: User = Depends(get_current_user)):
+    limit = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    if file.size is not None and file.size > limit:
+        raise HTTPException(413, "File exceeds the upload limit")
+    header = await file.read(12)
+    if current_user.role == UserRole.STUDENT:
+        if file.content_type != "application/pdf" or not header.startswith(b"%PDF-"):
+            raise BadRequestException("Choose a PDF résumé")
+        path = resume_path(current_user.id, f"{uuid4()}.pdf")
+    else:
+        kind = image_type(header)
+        if not kind or file.content_type != f"image/{kind}":
+            raise BadRequestException("Choose a PNG, JPEG or WebP logo")
+        path = Path(settings.UPLOAD_DIR) / f"{uuid4()}.{kind}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    await file.seek(0)
+    complete = False
+    try:
+        async with aiofiles.open(path, "xb") as target:
+            size = 0
+            while chunk := await file.read(65536):
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(413, "File exceeds the upload limit")
+                await target.write(chunk)
+        complete = True
+    finally:
+        if not complete:
+            path.unlink(missing_ok=True)
+    return {"url": f"/uploads/{path.name}"}
+
+
+@router.get("/resumes/{filename}", response_class=FileResponse)
+async def download_resume(
+    filename: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not valid_filename(filename):
+        raise NotFoundException("Résumé")
+    url = f"/uploads/{filename}"
+    if current_user.role == UserRole.STUDENT:
+        path = await owned_resume(db, current_user.id, url)
+    else:
+        query = select(JobApplication.student_id).join(Job).where(JobApplication.resume_url == url)
+        if current_user.role != UserRole.ADMIN:
+            query = query.where(Job.posted_by == current_user.id)
+        student_id = await db.scalar(query)
+        path = await owned_resume(db, student_id, url) if student_id else None
+    if not path:
+        raise NotFoundException("Résumé")
+    return FileResponse(
+        path, media_type="application/pdf", filename="resume.pdf",
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )

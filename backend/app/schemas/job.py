@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.schemas.user import UserRead
 from app.models.job import ApplicationStatus, JobStatus, JobType
 
 
@@ -62,6 +63,8 @@ class JobUpdate(BaseModel):
 
 
 class JobRead(JobBase):
+    has_applied: bool = False
+    is_saved: bool = False
     id: UUID
     status: JobStatus
     company_id: UUID
@@ -84,6 +87,7 @@ class JobListItem(BaseModel):
     salary_min: Optional[int]
     salary_max: Optional[int]
     status: JobStatus
+    deadline: datetime | None
     company: CompanyRead
     application_count: int = 0
     created_at: datetime
@@ -114,7 +118,6 @@ class ApplicationRead(BaseModel):
 
     model_config = {"from_attributes": True}
 
-from app.schemas.user import UserRead
 
 class ApplicationReadWithStudent(ApplicationRead):
     """For employer's job applications view — includes student info."""

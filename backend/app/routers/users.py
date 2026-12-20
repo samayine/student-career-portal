@@ -7,6 +7,7 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, StudentProfile, UserRole
 from app.schemas.user import UserReadWithProfile, StudentProfileUpdate, StudentProfileRead, UserUpdate, UserRead
+from app.services.resumes import validate_resume
 from app.utils.exceptions import ForbiddenException, NotFoundException
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -56,6 +57,7 @@ async def update_my_profile(
     if current_user.role != UserRole.STUDENT:
         raise ForbiddenException(detail="Only students have profiles")
         
+    await validate_resume(db, current_user.id, profile_update.default_resume_url)
     result = await db.execute(select(StudentProfile).where(StudentProfile.user_id == current_user.id))
     profile = result.scalar_one_or_none()
     

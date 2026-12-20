@@ -3,26 +3,16 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
+from app.routers import applications, auth, jobs, uploads, users
 
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Handle application startup and shutdown events."""
-    # ── Startup ───────────────────────────────────────────────
-    # Create uploads directory if it doesn't exist
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-    print("🚀 Career Portal API starting up...")
-    print(f"📁 Upload directory: {settings.UPLOAD_DIR}")
-    
-    yield  # App runs here — handles requests
-    
-    # ── Shutdown ──────────────────────────────────────────────
-    print("👋 Career Portal API shutting down...")
-
+    yield
 
 
 app = FastAPI(
@@ -43,15 +33,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count"],
 )
-
-# Serve uploaded files as static files
-# e.g., GET /uploads/resumes/file.pdf
-# NOTE: StaticFiles validates the directory at import time, so we must
-# create it here (before mount) rather than relying on the lifespan event.
-os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
-
 
 # ── Health Check Endpoint ─────────────────────────────────────
 @app.get("/", tags=["Health"])
@@ -70,17 +53,8 @@ async def api_health():
     """API-prefixed health check for frontend connectivity tests."""
     return {"status": "ok"}
 
-# ── API Routers ───────────────────────────────────────────────
-from app.routers import auth, jobs, applications, uploads, users
-from app.routers.auth import router as auth_router
-from app.routers.jobs import router as jobs_router, company_router, me_router
-from app.routers.applications import router as applications_router
-from app.routers.uploads import router as uploads_router
-
-app.include_router(auth.router, prefix="/api")
-app.include_router(users.router, prefix="/api")
-app.include_router(jobs.router, prefix="/api")
-app.include_router(company_router, prefix="/api")
-app.include_router(me_router, prefix="/api")
-app.include_router(applications_router, prefix="/api")
-app.include_router(uploads_router, prefix="/api")
+for router in (
+    auth.router, users.router, jobs.router, jobs.company_router,
+    jobs.me_router, applications.router, uploads.router,
+):
+    app.include_router(router, prefix="/api")

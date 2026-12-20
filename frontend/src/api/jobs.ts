@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+import { apiFetch, API_URL, request } from "./client"
+import type { User } from "./auth"
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,7 @@ export interface JobListItem {
   salary_min: number | null;
   salary_max: number | null;
   status: JobStatus;
+  deadline: string | null;
   company: Company;
   application_count: number;
   created_at: string;
@@ -40,7 +42,8 @@ export interface JobListItem {
 export interface Job extends JobListItem {
   description: string;
   requirements: string | null;
-  deadline: string | null;
+  has_applied: boolean;
+  is_saved: boolean;
   posted_by: string;
   updated_at: string;
 }
@@ -73,69 +76,38 @@ export interface ApplicationWithJob extends Application {
   job: JobListItem;
 }
 
-export interface User {
-  id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: string;
-  is_active: boolean;
-  created_at: string;
-}
-
 export interface ApplicationWithStudent extends Application {
   student: User;
 }
 
-// ─── Helpers ───────────────────────────────────────────────────────────────
-
-async function apiFetch<T>(
-  path: string,
-  options: RequestInit = {},
-  token?: string | null
-): Promise<T> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(options.headers as Record<string, string>),
-  };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || `Request failed (${res.status})`);
-  }
-  if (res.status === 204) return undefined as T;
-  return res.json();
+export interface JobQuery {
+  keyword?: string
+  location?: string
+  job_type?: JobType
+  is_remote?: boolean
+  posted_by_me?: boolean
+  skip?: number
+  limit?: number
+  sort?: "newest" | "salary" | "applicants"
 }
 
-// ─── Jobs API ──────────────────────────────────────────────────────────────
-
 export const jobsApi = {
-  list(params?: {
-    keyword?: string;
-    location?: string;
-    job_type?: JobType;
-    is_remote?: boolean;
-    posted_by_me?: boolean;
-    skip?: number;
-    limit?: number;
-  }, token?: string): Promise<JobListItem[]> {
-    const qs = new URLSearchParams();
-    if (params?.keyword) qs.set("keyword", params.keyword);
-    if (params?.location) qs.set("location", params.location);
-    if (params?.job_type) qs.set("job_type", params.job_type);
-    if (params?.is_remote !== undefined)
-      qs.set("is_remote", String(params.is_remote));
-    if (params?.posted_by_me)
-      qs.set("posted_by_me", String(params.posted_by_me));
-    if (params?.skip !== undefined) qs.set("skip", String(params.skip));
-    if (params?.limit !== undefined) qs.set("limit", String(params.limit));
-    return apiFetch(`/jobs?${qs}`, {}, token);
+  async search(params: JobQuery, signal?: AbortSignal, token?: string) {
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") query.set(key, String(value))
+    }
+    const response = await request(`/jobs?${query}`, { signal }, token)
+    const items: JobListItem[] = await response.json()
+    return { items, total: Number(response.headers.get("X-Total-Count") ?? items.length) }
   },
 
-  get(id: string): Promise<Job> {
-    return apiFetch(`/jobs/${id}`);
+  async list(params: JobQuery = {}, token?: string): Promise<JobListItem[]> {
+    return (await jobsApi.search(params, undefined, token)).items
+  },
+
+  get(id: string, token?: string | null): Promise<Job> {
+    return apiFetch(`/jobs/${id}`, {}, token)
   },
 
   create(data: JobCreate, token: string): Promise<Job> {
@@ -158,21 +130,19 @@ export const uploadsApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    return fetch(`${API_URL}/upload`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    }).then(async (res) => {
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `Upload failed (${res.status})`);
-      }
-      return res.json();
-    });
+    return apiFetch("/upload", { method: "POST", body: formData }, token)
   },
-};
+
+  async downloadResume(url: string, token: string) {
+    if (!/^\/uploads\/[a-f0-9-]{36}\.pdf$/.test(url)) throw new Error("Invalid résumé reference")
+    const response = await request(url.replace("/uploads/", "/resumes/"), {}, token)
+    return response.blob()
+  },
+}
+
+export function logoUrl(url: string) {
+  return url.startsWith("/uploads/") ? API_URL + url.replace("/uploads/", "/logos/") : url
+}
 
 // ─── Companies API ─────────────────────────────────────────────────────────
 

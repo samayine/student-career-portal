@@ -1,3 +1,5 @@
+import { accepting } from "@/features/jobs/presentation"
+import ResumeDownload from "@/components/ResumeDownload"
 import { useState, useEffect } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
@@ -18,9 +20,7 @@ import {
   Clock,
   Eye,
   Star,
-  ChevronDown,
   MapPin,
-  ExternalLink,
 } from "lucide-react"
 
 const STATUS_CONFIG: Record<
@@ -69,6 +69,24 @@ export default function EmployerJobView() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
 
+  const [feedback, setFeedback] = useState("")
+  const [changing, setChanging] = useState(false)
+
+  const togglePosting = async () => {
+    if (!job || !token) return
+    setChanging(true)
+    setFeedback("")
+    try {
+      const status = job.status === "active" ? "closed" : "active"
+      setJob(await jobsApi.update(job.id, { status }, token))
+      setFeedback(status === "closed" ? "Posting closed." : "Posting published.")
+    } catch {
+      setFeedback("Could not update the posting. Try again.")
+    } finally {
+      setChanging(false)
+    }
+  }
+
   const [updatingId, setUpdatingId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -79,7 +97,7 @@ export default function EmployerJobView() {
     }
 
     Promise.all([
-      jobsApi.get(id),
+      jobsApi.get(id, token),
       applicationsApi.listForJob(id, token),
     ])
       .then(([jobData, appsData]) => {
@@ -93,13 +111,14 @@ export default function EmployerJobView() {
   const handleStatusChange = async (appId: string, newStatus: ApplicationStatus) => {
     if (!token) return
     setUpdatingId(appId)
+    setFeedback("")
     try {
       const updatedApp = await applicationsApi.updateStatus(appId, newStatus, token)
       setApplications((prev) =>
         prev.map((app) => (app.id === appId ? { ...app, status: updatedApp.status } : app))
       )
     } catch (e: any) {
-      alert("Failed to update status: " + e.message)
+      setFeedback(e.message || "Could not update this candidate.")
     } finally {
       setUpdatingId(null)
     }
@@ -144,6 +163,7 @@ export default function EmployerJobView() {
           <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </Link>
 
+        {feedback && <p role="status" className="mb-4 text-sm text-primary">{feedback}</p>}
         {/* Header Card */}
         <div className="bg-card border border-border/20 rounded-2xl p-6 mb-6 shadow-lg">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -151,12 +171,12 @@ export default function EmployerJobView() {
               <h1 className="font-heading text-headline-lg font-bold text-foreground tracking-tight mb-2">{job.title}</h1>
               <div className="flex flex-wrap items-center gap-3 text-body-sm text-muted-foreground">
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-semibold border ${
-                  job.status === "active"
+                  accepting(job)
                     ? "bg-status-accepted/10 text-status-accepted border-status-accepted/25"
                     : "bg-muted text-foreground border-border/20"
                 }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${job.status === "active" ? "bg-status-accepted animate-pulse" : "bg-muted-foreground"}`} />
-                  {job.status === "active" ? "Active" : "Closed"}
+                  <span className={`w-1.5 h-1.5 rounded-full ${accepting(job) ? "bg-status-accepted animate-pulse" : "bg-muted-foreground"}`} />
+                  {accepting(job) ? "Active" : job.status === "draft" ? "Draft" : "Closed"}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Users className="w-4 h-4" />
@@ -170,14 +190,12 @@ export default function EmployerJobView() {
                 )}
               </div>
             </div>
-            <div className="flex gap-3">
-               <button className="px-4 py-2 bg-muted hover:bg-accent text-foreground text-label-md font-semibold rounded-xl transition-all border border-border/20">
-                 Edit Job
-               </button>
-               <button className="px-4 py-2 bg-status-rejected/10 hover:bg-status-rejected/20 text-status-rejected text-label-md font-semibold rounded-xl transition-all border border-status-rejected/20">
-                 Close Job
-               </button>
-            </div>
+            <button disabled={changing || (job.status !== "active" && !!job.deadline && Date.parse(job.deadline) <= Date.now())}
+              onClick={togglePosting}
+              className="rounded-xl bg-muted px-4 py-2 text-sm hover:bg-accent disabled:opacity-60">
+              {changing ? "Updating…" : job.status === "active" ? "Close posting" : job.deadline && Date.parse(job.deadline) <= Date.now() ? "Deadline passed" : "Publish posting"}
+            </button>
+
           </div>
 
           {/* Pipeline summary */}
@@ -265,18 +283,7 @@ export default function EmployerJobView() {
                       <div>
                         <h4 className="text-label-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Resume</h4>
                         {app.resume_url ? (
-                          <a
-                            href={`http://localhost:8000${app.resume_url}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between px-3 py-2.5 bg-[hsl(var(--surface-lowest))] border border-border/20 rounded-lg text-body-sm text-foreground hover:border-primary/30 hover:text-primary transition-all group"
-                          >
-                            <span className="flex items-center gap-2">
-                              <FileText className="w-4 h-4" />
-                              View PDF
-                            </span>
-                            <ExternalLink className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100" />
-                          </a>
+                          <ResumeDownload url={app.resume_url} />
                         ) : (
                           <div className="text-body-sm text-muted-foreground italic px-2">No resume attached</div>
                         )}
@@ -285,35 +292,17 @@ export default function EmployerJobView() {
                       {/* Status Dropdown */}
                       <div>
                         <h4 className="text-label-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Status</h4>
-                        <div className="relative group">
-                          <button
-                            className={`w-full flex items-center justify-between px-3 py-2.5 text-label-md font-semibold rounded-lg border transition-all ${cfg.bg} ${cfg.color} group-hover:shadow-sm`}
-                            disabled={updatingId === app.id}
-                          >
-                            <span className="flex items-center gap-2">
-                              {cfg.icon}
-                              {updatingId === app.id ? "Updating..." : cfg.label}
-                            </span>
-                            <ChevronDown className="w-4 h-4 opacity-50" />
-                          </button>
-                          
-                          {/* Dropdown menu (hover-based for simplicity) */}
-                          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border/20 rounded-xl shadow-xl overflow-hidden opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
-                            {(Object.keys(STATUS_CONFIG) as ApplicationStatus[]).map((status) => (
-                              <button
-                                key={status}
-                                onClick={() => handleStatusChange(app.id, status)}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-body-sm hover:bg-muted/50 transition-colors ${
-                                  status === app.status ? "bg-muted/30 font-semibold" : ""
-                                }`}
-                              >
-                                <span className={STATUS_CONFIG[status].color}>{STATUS_CONFIG[status].icon}</span>
-                                {STATUS_CONFIG[status].label}
-                                {status === app.status && <span className="ml-auto text-label-sm text-primary">Current</span>}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        <select
+                          aria-label={`Application status for ${app.student.first_name} ${app.student.last_name}`}
+                          value={app.status}
+                          disabled={updatingId !== null}
+                          onChange={event => handleStatusChange(app.id, event.target.value as ApplicationStatus)}
+                          className={`w-full border rounded-lg bg-card p-3 text-sm ${cfg.color}`}
+                        >
+                          {(Object.keys(STATUS_CONFIG) as ApplicationStatus[]).map(status => (
+                            <option key={status} value={status}>{STATUS_CONFIG[status].label}</option>
+                          ))}
+                        </select>
                       </div>
 
                     </div>

@@ -12,10 +12,13 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
+    func,
+    select,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import column_property, relationship
 
 from app.database import Base
 
@@ -140,6 +143,9 @@ class Job(Base):
 class JobApplication(Base):
     """A student's application to a job."""
     __tablename__ = "job_applications"
+    __table_args__ = (
+        UniqueConstraint("job_id", "student_id", name="uq_application_job_student"),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -172,3 +178,12 @@ class JobApplication(Base):
     # Relationships
     job = relationship("Job", back_populates="applications")
     student = relationship("User", foreign_keys=[student_id], back_populates="applications")
+
+
+# Counts are used in job summaries, including saved jobs and application history.
+Job.application_count = column_property(
+    select(func.count(JobApplication.id))
+    .where(JobApplication.job_id == Job.id)
+    .correlate_except(JobApplication)
+    .scalar_subquery()
+)

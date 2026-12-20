@@ -1,3 +1,4 @@
+import ResumeDownload from "@/components/ResumeDownload"
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
@@ -15,12 +16,13 @@ import {
   Building2,
   Bookmark,
   TrendingUp,
-  FileText,
   Upload,
   GraduationCap,
   Sparkles,
 } from "lucide-react"
-import { JobCard } from "./Jobs"
+import { CompanyMark } from "@/features/jobs/CompanyMark"
+import { accepting, jobTypes } from "@/features/jobs/presentation"
+import { JobCard } from "@/features/jobs/JobCard"
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -60,13 +62,6 @@ const STATUS_CONFIG: Record<
   },
 }
 
-const JOB_TYPE_LABELS: Record<string, string> = {
-  full_time: "Full Time",
-  part_time: "Part Time",
-  internship: "Internship",
-  contract: "Contract",
-}
-
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const days = Math.floor(diff / 86400000)
@@ -84,6 +79,7 @@ import { uploadsApi } from "@/api/jobs"
 function StudentProfileTab() {
   const { token } = useAuth()
   const [isLoading, setIsLoading] = useState(true)
+  const [feedback, setFeedback] = useState("")
   const [isSaving, setIsSaving] = useState(false)
   
   const [form, setForm] = useState<ProfileUpdateData>({
@@ -126,9 +122,9 @@ function StudentProfileTab() {
       const updated = await usersApi.updateMyProfile({ ...form, default_resume_url: finalResumeUrl }, token)
       setForm(p => ({ ...p, default_resume_url: updated.default_resume_url || "" }))
       setResumeFile(null)
-      alert("Profile updated successfully!")
+      setFeedback("Profile updated.")
     } catch (err: any) {
-      alert(err.message || "Failed to update profile")
+      setFeedback(err.message || "Failed to update profile")
     } finally {
       setIsSaving(false)
     }
@@ -188,10 +184,7 @@ function StudentProfileTab() {
           <label className="text-label-md font-semibold text-foreground">Default Resume (PDF)</label>
           <div className="flex flex-col gap-3">
             {form.default_resume_url && !resumeFile && (
-               <a href={`http://localhost:8000${form.default_resume_url}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-primary text-label-md hover:underline underline-offset-4">
-                 <FileText className="w-4 h-4" />
-                 View Current Resume
-               </a>
+              <ResumeDownload url={form.default_resume_url} />
             )}
             <label className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-border/30 bg-[hsl(var(--surface-lowest))] cursor-pointer hover:border-primary/40 transition-colors">
               <Upload className="w-5 h-5 text-muted-foreground" />
@@ -214,6 +207,7 @@ function StudentProfileTab() {
             {isSaving ? "Saving..." : "Save Profile"}
           </button>
         </div>
+        {feedback && <p role="status" className="text-sm text-primary">{feedback}</p>}
       </form>
     </div>
   )
@@ -227,46 +221,31 @@ function StudentDashboard() {
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<"applications" | "saved" | "profile">("applications")
   const [savedJobs, setSavedJobs] = useState<JobListItem[]>([])
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
+  const [unsaving, setUnsaving] = useState(false)
+  const [loadError, setLoadError] = useState("")
 
   useEffect(() => {
     if (!token) return
-    applicationsApi
-      .getMyApplications(token)
-      .then(setApplications)
-      .catch(console.error)
+    Promise.all([applicationsApi.getMyApplications(token), savedJobsApi.list(token)])
+      .then(([history, saved]) => {
+        setApplications(history)
+        setSavedJobs(saved)
+      })
+      .catch(() => setLoadError("Could not load the dashboard. Please reload to try again."))
       .finally(() => setIsLoading(false))
   }, [token])
 
-  useEffect(() => {
-    if (!token) return
-    savedJobsApi.list(token)
-      .then((jobs) => {
-        setSavedJobs(jobs)
-        setSavedIds(new Set(jobs.map((j) => j.id)))
-      })
-      .catch(console.error)
-  }, [token])
-
-  const handleToggleSave = async (jobId: string, save: boolean) => {
-    if (!token) return
-    setSavedIds((prev) => {
-      const next = new Set(prev)
-      save ? next.add(jobId) : next.delete(jobId)
-      return next
-    })
-    if (!save) setSavedJobs((prev) => prev.filter((j) => j.id !== jobId))
+  async function removeSaved(jobId: string) {
+    if (!token || unsaving) return
+    setUnsaving(true)
+    setLoadError("")
     try {
-      if (save) {
-        await savedJobsApi.save(jobId, token)
-        const fresh = await savedJobsApi.list(token)
-        setSavedJobs(fresh)
-        setSavedIds(new Set(fresh.map((j) => j.id)))
-      } else {
-        await savedJobsApi.unsave(jobId, token)
-      }
-    } catch (e) {
-      console.error(e)
+      await savedJobsApi.unsave(jobId, token)
+      setSavedJobs(previous => previous.filter(job => job.id !== jobId))
+    } catch {
+      setLoadError("This job is still saved. Try removing it again.")
+    } finally {
+      setUnsaving(false)
     }
   }
 
@@ -284,6 +263,7 @@ function StudentDashboard() {
 
   return (
     <div className="space-y-6">
+      {loadError && <p role="alert" className="text-destructive">{loadError}</p>}
       {/* Stats row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
@@ -306,14 +286,14 @@ function StudentDashboard() {
         {tabs.map((tab) => (
           <button
             key={tab.key}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-label-md font-semibold transition-all flex-1 justify-center ${
+            className={`flex items-center gap-2 px-1 sm:px-4 py-2.5 rounded-lg text-label-md font-semibold transition-all flex-1 justify-center ${
               activeTab === tab.key
                 ? "bg-primary-container text-white shadow-md"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             }`}
             onClick={() => setActiveTab(tab.key)}
           >
-            <tab.icon className="w-4 h-4" />
+            <tab.icon className="hidden sm:block w-4 h-4" />
             {tab.label}
             {tab.count !== undefined && tab.count > 0 && (
               <span className={`text-label-sm px-1.5 py-0.5 rounded-full ${
@@ -353,8 +333,8 @@ function StudentDashboard() {
                 <JobCard
                   key={job.id}
                   job={job}
-                  isSaved={savedIds.has(job.id)}
-                  onToggleSave={handleToggleSave}
+                  isSaved busy={unsaving}
+                  onToggleSave={removeSaved}
                 />
               ))}
             </div>
@@ -398,24 +378,12 @@ function StudentDashboard() {
               <div className="space-y-3">
                 {applications.map((app) => {
                   const cfg = STATUS_CONFIG[app.status]
-                  const initials = app.job.company.name.slice(0, 2).toUpperCase()
                   return (
                     <div
                       key={app.id}
                       className="bg-card border border-border/20 rounded-2xl p-4 flex items-center gap-4 hover:border-primary/30 hover:shadow-card-hover transition-all duration-200 group"
                     >
-                      {/* Logo */}
-                      {app.job.company.logo_url ? (
-                        <img
-                          src={app.job.company.logo_url}
-                          alt={app.job.company.name}
-                          className="w-10 h-10 rounded-xl object-cover border border-border/20 flex-shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                          {initials}
-                        </div>
-                      )}
+                      <CompanyMark company={app.job.company} />
 
                       <div className="flex-1 min-w-0">
                         <p className="font-heading text-headline-sm font-semibold truncate text-foreground group-hover:text-primary transition-colors">{app.job.title}</p>
@@ -433,7 +401,7 @@ function StudentDashboard() {
                         <span className="text-label-sm text-muted-foreground hidden sm:block">
                           {timeAgo(app.applied_at)}
                         </span>
-                        <Link to={`/jobs/${app.job_id}`}>
+                        <Link aria-label={`View ${app.job.title}`} to={`/jobs/${app.job_id}`}>
                           <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         </Link>
                       </div>
@@ -473,7 +441,7 @@ function EmployerDashboard() {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4">
         {[
-          { label: "Active Postings", value: jobs.filter(j => j.status === "active").length, icon: Briefcase, accent: "from-primary/20 to-primary/5", iconColor: "text-primary", borderColor: "border-primary/20" },
+          { label: "Active Postings", value: jobs.filter(j => accepting(j)).length, icon: Briefcase, accent: "from-primary/20 to-primary/5", iconColor: "text-primary", borderColor: "border-primary/20" },
           { label: "Total Applicants", value: totalApplicants, icon: Users, accent: "from-secondary/20 to-secondary/5", iconColor: "text-secondary", borderColor: "border-secondary/20" },
         ].map((stat) => (
           <div key={stat.label} className={`bg-gradient-to-br ${stat.accent} rounded-2xl p-5 border ${stat.borderColor} shadow-sm`}>
@@ -528,7 +496,7 @@ function EmployerDashboard() {
                 <div className="flex-1 min-w-0">
                   <p className="font-heading text-headline-sm font-semibold truncate text-foreground group-hover:text-primary transition-colors">{job.title}</p>
                   <p className="text-body-sm text-muted-foreground">
-                    {JOB_TYPE_LABELS[job.job_type]}
+                    {jobTypes[job.job_type]}
                     {job.location && ` · ${job.location}`}
                   </p>
                 </div>
@@ -538,13 +506,13 @@ function EmployerDashboard() {
                     {job.application_count}
                   </div>
                   <span className={`text-label-sm font-semibold px-3 py-1 rounded-full border ${
-                    job.status === "active"
+                    accepting(job)
                       ? "bg-status-accepted/10 text-status-accepted border-status-accepted/25"
                       : "bg-muted text-muted-foreground border-border/20"
                   }`}>
-                    {job.status === "active" ? "Active" : "Closed"}
+                    {accepting(job) ? "Active" : job.status === "draft" ? "Draft" : "Closed"}
                   </span>
-                  <Link to={`/employer/jobs/${job.id}`}>
+                  <Link aria-label={`Manage ${job.title}`} to={`/employer/jobs/${job.id}`}>
                     <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                   </Link>
                 </div>

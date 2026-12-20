@@ -77,7 +77,7 @@ function CreateCompanyForm({ onCreated }: { onCreated: (c: Company) => void }) {
           <input 
             id="logo"
             type="file" 
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp"
             onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
             className="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900/40 dark:file:text-blue-300 dark:hover:file:bg-blue-900/60"
           />
@@ -163,7 +163,7 @@ function PostJobForm({ company }: { company: Company }) {
           job_type: form.job_type,
           salary_min: form.salary_min ? Number(form.salary_min) : undefined,
           salary_max: form.salary_max ? Number(form.salary_max) : undefined,
-          deadline: form.deadline || undefined,
+          deadline: form.deadline ? new Date(`${form.deadline}T23:59:59.999`).toISOString() : undefined,
           company_id: company.id,
         },
         token
@@ -337,11 +337,11 @@ export default function PostJob() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-muted/20 py-8 px-4">
+    <div className="min-h-[calc(100vh-4rem)] bg-muted/20 pt-28 pb-8 px-4">
       <div className="container mx-auto">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-extrabold">Post a Job</h1>
-          <p className="text-muted-foreground mt-1">Reach thousands of talented students</p>
+          <p className="text-muted-foreground mt-1">Describe the role and what students need to apply.</p>
         </div>
 
         {isLoading ? (

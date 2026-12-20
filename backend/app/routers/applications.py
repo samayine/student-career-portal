@@ -8,15 +8,17 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.job import Job, JobApplication, JobStatus
+from app.models.job import Job, JobApplication
 from app.models.user import User, UserRole
 from app.schemas.job import (
     ApplicationCreate,
     ApplicationRead,
     ApplicationReadWithJob,
+    ApplicationReadWithStudent,
     ApplicationStatusUpdate,
 )
-from app.utils.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.services.applications import submit_application
+from app.utils.exceptions import ForbiddenException, NotFoundException
 
 router = APIRouter(tags=["Applications"])
 
@@ -32,43 +34,8 @@ async def apply_to_job(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Apply to a job. Students only.
-    Prevents duplicate applications to the same job.
-    """
-    if current_user.role != UserRole.STUDENT:
-        raise ForbiddenException(detail="Only students can apply to jobs")
+    return await submit_application(db, current_user, job_id, application_in)
 
-    # Check job exists and is active
-    result = await db.execute(select(Job).where(Job.id == job_id))
-    job = result.scalar_one_or_none()
-    if not job:
-        raise NotFoundException(detail="Job not found")
-    if job.status != JobStatus.ACTIVE:
-        raise BadRequestException(detail="This job is no longer accepting applications")
-
-    # Check for duplicate application
-    result = await db.execute(
-        select(JobApplication).where(
-            JobApplication.job_id == job_id,
-            JobApplication.student_id == current_user.id,
-        )
-    )
-    if result.scalar_one_or_none():
-        raise BadRequestException(detail="You have already applied to this job")
-
-    application = JobApplication(
-        **application_in.model_dump(),
-        job_id=job_id,
-        student_id=current_user.id,
-    )
-    db.add(application)
-    await db.commit()
-    await db.refresh(application)
-    return application
-
-
-from app.schemas.job import ApplicationReadWithStudent
 
 @router.get("/jobs/{job_id}/applications", response_model=List[ApplicationReadWithStudent])
 async def list_job_applications(
@@ -138,19 +105,8 @@ async def get_my_applications(
 
     result = await db.execute(
         select(JobApplication)
-        .options(
-            selectinload(JobApplication.job).options(
-                selectinload(Job.company),
-                selectinload(Job.applications),
-            )
-        )
+        .options(selectinload(JobApplication.job).selectinload(Job.company))
         .where(JobApplication.student_id == current_user.id)
         .order_by(JobApplication.applied_at.desc())
     )
-    applications = result.scalars().all()
-
-    # Populate application counts
-    for app in applications:
-        app.job.application_count = len(app.job.applications)
-
-    return applications
+    return result.scalars().all()

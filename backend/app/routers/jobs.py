@@ -1,8 +1,9 @@
-from typing import List, Optional
+from typing import List, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import func, select, delete
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -18,7 +19,7 @@ from app.schemas.job import (
     JobRead,
     JobUpdate,
 )
-from app.utils.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.utils.exceptions import BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 company_router = APIRouter(prefix="/companies", tags=["Companies"])
@@ -29,7 +30,7 @@ company_router = APIRouter(prefix="/companies", tags=["Companies"])
 async def _get_job_or_404(job_id: UUID, db: AsyncSession) -> Job:
     result = await db.execute(
         select(Job)
-        .options(selectinload(Job.company), selectinload(Job.applications))
+        .options(selectinload(Job.company))
         .where(Job.id == job_id)
     )
     job = result.scalar_one_or_none()
@@ -85,7 +86,9 @@ async def get_my_company(
 
 @router.get("", response_model=List[JobListItem])
 async def list_jobs(
-    keyword: Optional[str] = Query(None, description="Search in title/description"),
+    response: Response,
+    sort: Literal["newest", "salary", "applicants"] = "newest",
+    keyword: Optional[str] = Query(None, description="Search in title, description or company"),
     location: Optional[str] = Query(None),
     job_type: Optional[JobType] = Query(None),
     is_remote: Optional[bool] = Query(None),
@@ -96,45 +99,65 @@ async def list_jobs(
     db: AsyncSession = Depends(get_db),
 ):
     """List active jobs with optional filters."""
-    q = (
-        select(Job)
-        .options(selectinload(Job.company), selectinload(Job.applications))
-    )
-    
-    # Only filter by ACTIVE if we aren't specifically asking for our own jobs
-    if not posted_by_me:
-        q = q.where(Job.status == JobStatus.ACTIVE)
+    q = select(Job).options(selectinload(Job.company))
+    if posted_by_me:
+        if current_user is None:
+            raise UnauthorizedException()
+        if current_user.role not in (UserRole.EMPLOYER, UserRole.ADMIN):
+            raise ForbiddenException()
+        q = q.where(Job.posted_by == current_user.id)
+    else:
+        q = q.where(
+            Job.status == JobStatus.ACTIVE,
+            Job.deadline.is_(None) | (Job.deadline > func.now()),
+        )
 
     if keyword:
         q = q.where(
-            Job.title.ilike(f"%{keyword}%") | Job.description.ilike(f"%{keyword}%")
+            Job.title.icontains(keyword, autoescape=True)
+            | Job.description.icontains(keyword, autoescape=True)
+            | Job.company.has(Company.name.icontains(keyword, autoescape=True))
         )
     if location:
-        q = q.where(Job.location.ilike(f"%{location}%"))
+        q = q.where(Job.location.icontains(location, autoescape=True))
     if job_type:
         q = q.where(Job.job_type == job_type)
     if is_remote is not None:
         q = q.where(Job.is_remote == is_remote)
-    if posted_by_me and current_user:
-        q = q.where(Job.posted_by == current_user.id)
 
-    q = q.order_by(Job.created_at.desc()).offset(skip).limit(limit)
-    result = await db.execute(q)
-    jobs = result.scalars().all()
-
-    # Attach application count
-    for job in jobs:
-        job.application_count = len(job.applications)
-
-    return jobs
+    count = await db.scalar(q.with_only_columns(func.count(Job.id)))
+    response.headers["X-Total-Count"] = str(count)
+    if sort == "salary":
+        q = q.order_by(func.coalesce(Job.salary_max, Job.salary_min).desc().nulls_last())
+    elif sort == "applicants":
+        q = q.order_by(Job.application_count.desc())
+    q = q.order_by(Job.created_at.desc(), Job.id).offset(skip).limit(limit)
+    return (await db.scalars(q)).all()
 
 
 @router.get("/{job_id}", response_model=JobRead)
-async def get_job(job_id: UUID, db: AsyncSession = Depends(get_db)):
-    """Get a single job by ID."""
+async def get_job(
+    job_id: UUID,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     job = await _get_job_or_404(job_id, db)
-    job.application_count = len(job.applications)
-    return job
+    if job.status == JobStatus.DRAFT and (
+        not current_user or (job.posted_by != current_user.id and current_user.role != UserRole.ADMIN)
+    ):
+        raise NotFoundException("Job")
+    result = JobRead.model_validate(job)
+    if current_user and current_user.role == UserRole.STUDENT:
+        applied = select(JobApplication.id).where(
+            JobApplication.student_id == current_user.id, JobApplication.job_id == job.id
+        )
+        saved = select(saved_jobs).where(
+            saved_jobs.c.user_id == current_user.id, saved_jobs.c.job_id == job.id
+        )
+        result.has_applied, result.is_saved = (
+            await db.execute(select(applied.exists(), saved.exists()))
+        ).one()
+    return result
 
 
 # ─── Job Management (Employers) ───────────────────────────────────────────────
@@ -161,15 +184,7 @@ async def create_job(
     db.add(job)
     await db.commit()
 
-    # Reload with relationships
-    result = await db.execute(
-        select(Job)
-        .options(selectinload(Job.company), selectinload(Job.applications))
-        .where(Job.id == job.id)
-    )
-    job = result.scalar_one()
-    job.application_count = 0
-    return job
+    return await _get_job_or_404(job.id, db)
 
 
 @router.put("/{job_id}", response_model=JobRead)
@@ -191,7 +206,6 @@ async def update_job(
 
     await db.commit()
     await db.refresh(job)
-    job.application_count = len(job.applications)
     return job
 
 
@@ -227,17 +241,11 @@ async def save_job(
         raise ForbiddenException(detail="Only students can save jobs")
     job = await _get_job_or_404(job_id, db)
 
-    # Check if already saved
-    result = await db.execute(
-        select(saved_jobs).where(
-            saved_jobs.c.user_id == current_user.id,
-            saved_jobs.c.job_id == job.id,
-        )
+    if job.status == JobStatus.DRAFT:
+        raise NotFoundException("Job")
+    await db.execute(
+        insert(saved_jobs).values(user_id=current_user.id, job_id=job.id).on_conflict_do_nothing()
     )
-    if result.first():
-        return  # already saved, idempotent
-
-    await db.execute(saved_jobs.insert().values(user_id=current_user.id, job_id=job.id))
     await db.commit()
 
 
@@ -266,11 +274,8 @@ async def list_saved_jobs(
     result = await db.execute(
         select(Job)
         .join(saved_jobs, saved_jobs.c.job_id == Job.id)
-        .options(selectinload(Job.company), selectinload(Job.applications))
-        .where(saved_jobs.c.user_id == current_user.id)
+        .options(selectinload(Job.company))
+        .where(saved_jobs.c.user_id == current_user.id, Job.status != JobStatus.DRAFT)
         .order_by(saved_jobs.c.created_at.desc())
     )
-    jobs = result.scalars().all()
-    for job in jobs:
-        job.application_count = len(job.applications)
-    return jobs
+    return result.scalars().all()

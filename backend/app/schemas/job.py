@@ -74,6 +74,7 @@ class JobUpdate(BaseModel):
 
 class JobRead(JobBase):
     has_applied: bool = False
+    application_status: ApplicationStatus | None = None
     is_saved: bool = False
     id: UUID
     status: JobStatus
@@ -117,6 +118,10 @@ class ApplicationStatusUpdate(BaseModel):
     expected_status: ApplicationStatus | None = None
 
 
+class ApplicationWithdrawal(BaseModel):
+    expected_status: ApplicationStatus
+
+
 class ApplicationRead(BaseModel):
     id: UUID
     status: ApplicationStatus
@@ -135,9 +140,17 @@ class ApplicationReadWithStudent(ApplicationRead):
     student: UserRead
 
 
+class ApplicationChangeRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    status: ApplicationStatus
+    changed_at: datetime | None
+
+
 class ApplicationReadWithJob(ApplicationRead):
     """For student's 'my applications' view — includes job info."""
     job: JobListItem
+    can_withdraw: bool
+    changes: list[ApplicationChangeRead]
 
 
 class HiringSummary(BaseModel):

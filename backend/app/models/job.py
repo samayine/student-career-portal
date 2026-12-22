@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Column,
     DateTime,
@@ -18,6 +19,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import column_property, relationship
 
 from app.database import Base
@@ -44,6 +46,7 @@ class ApplicationStatus(str, Enum):
     SHORTLISTED = "shortlisted"
     REJECTED = "rejected"
     ACCEPTED = "accepted"
+    WITHDRAWN = "withdrawn"
 
 
 # ─── Models ───────────────────────────────────────────────────────────────────
@@ -178,12 +181,34 @@ class JobApplication(Base):
     # Relationships
     job = relationship("Job", back_populates="applications")
     student = relationship("User", foreign_keys=[student_id], back_populates="applications")
+    changes = relationship("ApplicationChange", order_by="ApplicationChange.id", passive_deletes="all")
+
+    @hybrid_property
+    def visible_to_employers(self):
+        return self.status != ApplicationStatus.WITHDRAWN
+
+    @property
+    def can_withdraw(self) -> bool:
+        return self.status in {
+            ApplicationStatus.APPLIED, ApplicationStatus.REVIEWED, ApplicationStatus.SHORTLISTED,
+        }
+
+
+class ApplicationChange(Base):
+    """A transition after submission. Imported statuses may have no known date."""
+    __tablename__ = "application_changes"
+
+    id = Column(BigInteger, primary_key=True)
+    application_id = Column(UUID(as_uuid=True), ForeignKey("job_applications.id", ondelete="CASCADE"),
+                            nullable=False, index=True)
+    status = Column(SQLEnum(ApplicationStatus), nullable=False)
+    changed_at = Column(DateTime(timezone=True), nullable=True)
 
 
 # Counts are used in job summaries, including saved jobs and application history.
 Job.application_count = column_property(
     select(func.count(JobApplication.id))
-    .where(JobApplication.job_id == Job.id)
+    .where(JobApplication.job_id == Job.id, JobApplication.visible_to_employers)
     .correlate_except(JobApplication)
     .scalar_subquery()
 )

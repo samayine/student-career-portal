@@ -154,15 +154,16 @@ async def get_job(
         raise NotFoundException("Job")
     result = JobRead.model_validate(job)
     if current_user and current_user.role == UserRole.STUDENT:
-        applied = select(JobApplication.id).where(
+        applied = select(JobApplication.status).where(
             JobApplication.student_id == current_user.id, JobApplication.job_id == job.id
         )
         saved = select(saved_jobs).where(
             saved_jobs.c.user_id == current_user.id, saved_jobs.c.job_id == job.id
         )
-        result.has_applied, result.is_saved = (
-            await db.execute(select(applied.exists(), saved.exists()))
+        result.application_status, result.is_saved = (
+            await db.execute(select(applied.scalar_subquery(), saved.exists()))
         ).one()
+        result.has_applied = result.application_status is not None
     return result
 
 

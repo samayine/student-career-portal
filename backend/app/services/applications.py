@@ -5,9 +5,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.job import Job, JobApplication, JobStatus
+from app.models.job import ApplicationChange, ApplicationStatus, Job, JobApplication, JobStatus
 from app.models.user import User, UserRole
-from app.schemas.job import ApplicationCreate
+from app.schemas.job import ApplicationCreate, ApplicationStatusUpdate
 from app.services.resumes import validate_resume
 from app.utils.exceptions import (
     BadRequestException, ConflictException, ForbiddenException, NotFoundException,
@@ -39,3 +39,56 @@ async def submit_application(
         raise ConflictException("You have already applied to this job")
     await db.commit()
     return application
+
+
+async def _transition(
+    db: AsyncSession, application: JobApplication, target: ApplicationStatus,
+    expected: ApplicationStatus | None,
+) -> JobApplication:
+    # Both callers hold the row lock until the status and its history commit together.
+    if expected is not None and application.status != expected:
+        raise ConflictException("This application changed since you opened it. Refresh before updating.")
+    if application.status == ApplicationStatus.WITHDRAWN:
+        raise ConflictException("This application was withdrawn.")
+    if target != application.status:
+        now = datetime.now(timezone.utc)
+        application.status = target
+        application.updated_at = now
+        db.add(ApplicationChange(application_id=application.id, status=target, changed_at=now))
+    await db.commit()
+    return application
+
+
+async def change_status(
+    db: AsyncSession, user: User, application_id: UUID, update: ApplicationStatusUpdate,
+) -> JobApplication:
+    if update.status == ApplicationStatus.WITHDRAWN:
+        raise ForbiddenException("Only the student can withdraw an application.")
+    row = (await db.execute(
+        select(JobApplication, Job.posted_by).join(Job)
+        .where(JobApplication.id == application_id)
+        .with_for_update(of=JobApplication)
+    )).one_or_none()
+    if not row:
+        raise NotFoundException("Application")
+    application, owner_id = row
+    if owner_id != user.id and user.role != UserRole.ADMIN:
+        raise ForbiddenException("Access denied")
+    return await _transition(db, application, update.status, update.expected_status)
+
+
+async def withdraw_application(
+    db: AsyncSession, student: User, application_id: UUID, expected: ApplicationStatus,
+) -> JobApplication:
+    if student.role != UserRole.STUDENT:
+        raise ForbiddenException("Only students can withdraw applications.")
+    application = await db.scalar(
+        select(JobApplication)
+        .where(JobApplication.id == application_id, JobApplication.student_id == student.id)
+        .with_for_update()
+    )
+    if not application:
+        raise NotFoundException("Application")
+    if not application.can_withdraw:
+        raise ConflictException("Only applications in progress can be withdrawn.")
+    return await _transition(db, application, ApplicationStatus.WITHDRAWN, expected)

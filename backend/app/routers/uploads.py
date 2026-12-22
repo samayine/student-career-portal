@@ -91,7 +91,9 @@ async def download_resume(
     if current_user.role == UserRole.STUDENT:
         path = await owned_resume(db, current_user.id, url)
     else:
-        query = select(JobApplication.student_id).join(Job).where(JobApplication.resume_url == url)
+        query = select(JobApplication.student_id).join(Job).where(
+            JobApplication.resume_url == url, JobApplication.visible_to_employers
+        )
         if current_user.role != UserRole.ADMIN:
             query = query.where(Job.posted_by == current_user.id)
         student_id = await db.scalar(query)

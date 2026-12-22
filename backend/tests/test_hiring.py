@@ -267,3 +267,96 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(job["application_count"], 0)
         updated = await self.client.put(f"jobs/{job['id']}", headers=self.owner, json={"deadline": None})
         self.assertIsNone(updated.json()["deadline"])
+
+    async def test_timeline_keeps_changes_and_rejects_stale_withdrawal(self):
+        result = await self.client.post(f"jobs/{self.job}/apply", headers=self.student, json={})
+        path = f"applications/{result.json()['id']}"
+        for stage in ["reviewed", "reviewed", "shortlisted", "reviewed"]:
+            update_result = await self.client.patch(path + "/status", headers=self.owner, json={"status": stage})
+            self.assertEqual(update_result.status_code, 200)
+        for headers, expected in [(self.owner, 403), (self.peer, 404), (self.student, 409)]:
+            response = await self.client.post(
+                path + "/withdraw", headers=headers, json={"expected_status": "applied"}
+            )
+            self.assertEqual(response.status_code, expected)
+        denied = await self.client.patch(path + "/status", headers=self.owner, json={"status": "withdrawn"})
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual((await self.client.get("me/applications", headers=self.peer)).json(), [])
+        history = (await self.client.get("me/applications", headers=self.student)).json()[0]
+        self.assertTrue(history["can_withdraw"])
+        changes = history["changes"]
+        self.assertEqual([c["status"] for c in changes], ["reviewed", "shortlisted", "reviewed"])
+        self.assertEqual(changes[-1]["changed_at"], history["updated_at"])
+        for decision in ["rejected", "accepted"]:
+            await self.client.patch(path + "/status", headers=self.owner, json={"status": decision})
+            response = await self.client.post(
+                path + "/withdraw", headers=self.student, json={"expected_status": decision}
+            )
+            self.assertEqual(response.status_code, 409)
+            history = (await self.client.get("me/applications", headers=self.student)).json()[0]
+            self.assertFalse(history["can_withdraw"])
+
+    async def test_withdrawal_removes_employer_access_and_preserves_student_history(self):
+        pdf = b"%PDF-1.7\n%%EOF"
+        upload = await self.client.post(
+            "upload", headers=self.student, files={"file": ("test.pdf", pdf, "application/pdf")}
+        )
+        url = upload.json()["url"]
+        resume = "resumes/" + url.split("/")[-1]
+        job = f"jobs/{self.job}"
+        submitted = await self.client.post(job + "/apply", headers=self.student, json={"resume_url": url})
+        path = f"applications/{submitted.json()['id']}"
+        self.assertEqual((await self.client.get(resume, headers=self.owner)).content, pdf)
+        for expected in [200, 409]:
+            result = await self.client.post(path + "/withdraw", headers=self.student, json={"expected_status": "applied"})
+            self.assertEqual(result.status_code, expected)
+        self.assertEqual((await self.client.get(resume, headers=self.owner)).status_code, 404)
+        self.assertEqual((await self.client.get(resume, headers=self.student)).content, pdf)
+        self.assertEqual((await self.client.get(job + "/applications", headers=self.owner)).json(), [])
+        self.assertEqual((await self.client.get(job + "/pipeline", headers=self.owner)).json()["total"], 0)
+        summary = (await self.client.get("me/hiring-summary", headers=self.owner)).json()
+        self.assertEqual(sum(summary["stages"].values()), 0)
+        self.assertEqual(summary["last_seven_days"], 0)
+        detail = (await self.client.get(job, headers=self.student)).json()
+        self.assertTrue(detail["has_applied"])
+        self.assertEqual(detail["application_status"], "withdrawn")
+        self.assertEqual(detail["application_count"], 0)
+        self.assertIsNone((await self.client.get(job)).json()["application_status"])
+        retry = await self.client.post(job + "/apply", headers=self.student, json={})
+        self.assertEqual(retry.status_code, 409)
+        restore = await self.client.patch(path + "/status", headers=self.owner, json={"status": "accepted"})
+        self.assertEqual(restore.status_code, 409)
+        history = (await self.client.get("me/applications", headers=self.student)).json()[0]
+        self.assertEqual(history["status"], "withdrawn")
+        self.assertFalse(history["can_withdraw"])
+        self.assertEqual([c["status"] for c in history["changes"]], ["withdrawn"])
+
+    async def test_concurrent_decision_and_withdrawal_only_record_one_change(self):
+        submitted = await self.client.post(f"jobs/{self.job}/apply", headers=self.student, json={})
+        path = f"applications/{submitted.json()['id']}"
+        expected = {"expected_status": "applied"}
+        results = await asyncio.gather(
+            self.client.post(path + "/withdraw", headers=self.student, json=expected),
+            self.client.patch(path + "/status", headers=self.owner, json=expected | {"status": "accepted"}),
+        )
+        self.assertEqual(sorted(result.status_code for result in results), [200, 409])
+        history = (await self.client.get("me/applications", headers=self.student)).json()[0]
+        self.assertIn(history["status"], ("accepted", "withdrawn"))
+        self.assertEqual([c["status"] for c in history["changes"]], [history["status"]])
+
+    async def test_clearing_default_resume_keeps_submitted_document(self):
+        pdf = b"%PDF-1.7\n%%EOF"
+        upload = await self.client.post(
+            "upload", headers=self.student, files={"file": ("test.pdf", pdf, "application/pdf")}
+        )
+        url = upload.json()["url"]
+        profile = "users/me/profile"
+        await self.client.patch(profile, headers=self.student, json={"default_resume_url": url, "skills": "SQL"})
+        await self.client.post(f"jobs/{self.job}/apply", headers=self.student, json={"resume_url": url})
+        updated = await self.client.patch(profile, headers=self.student, json={"default_resume_url": None})
+        self.assertIsNone(updated.json()["default_resume_url"])
+        self.assertEqual(updated.json()["skills"], "SQL")
+        history = (await self.client.get("me/applications", headers=self.student)).json()
+        self.assertEqual(history[0]["resume_url"], url)
+        resume = await self.client.get("resumes/" + url.split("/")[-1], headers=self.owner)
+        self.assertEqual(resume.content, pdf)

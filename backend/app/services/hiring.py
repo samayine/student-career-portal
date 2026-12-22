@@ -11,6 +11,7 @@ from app.models.user import User
 from app.schemas.job import CandidatePage, HiringSummary
 from app.utils.exceptions import BadRequestException
 
+HIRING_STAGES = tuple(stage for stage in ApplicationStatus if stage != ApplicationStatus.WITHDRAWN)
 CandidateSort = Literal["newest", "oldest", "name"]
 
 
@@ -39,10 +40,10 @@ async def hiring_summary(db: AsyncSession, owner_id: UUID) -> HiringSummary:
             func.count().filter(JobApplication.applied_at >= since),
         )
         .join(Job)
-        .where(Job.posted_by == owner_id)
+        .where(Job.posted_by == owner_id, JobApplication.visible_to_employers)
         .group_by(JobApplication.status)
     )
-    stages = dict.fromkeys(ApplicationStatus, 0)
+    stages = dict.fromkeys(HIRING_STAGES, 0)
     recent = 0
     for stage, total, new in rows:
         stages[stage] = total
@@ -57,7 +58,9 @@ async def candidate_page(
     sort: CandidateSort, skip: int, limit: int,
 ) -> CandidatePage:
     # Count the search matches in every stage before applying the selected stage.
-    filters = [JobApplication.job_id == job_id]
+    if stage == ApplicationStatus.WITHDRAWN:
+        raise BadRequestException("Withdrawn applications are outside the hiring pipeline.")
+    filters = [JobApplication.job_id == job_id, JobApplication.visible_to_employers]
     name = func.concat(User.first_name, " ", User.last_name)
     query = query.strip()
     if query:
@@ -69,7 +72,7 @@ async def candidate_page(
         .where(*filters)
         .group_by(JobApplication.status)
     )
-    stages = dict.fromkeys(ApplicationStatus, 0)
+    stages = dict.fromkeys(HIRING_STAGES, 0)
     stages.update(rows.all())
     if stage:
         filters.append(JobApplication.status == stage)

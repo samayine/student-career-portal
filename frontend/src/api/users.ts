@@ -20,7 +20,7 @@ export interface ProfileUpdateData {
   bio?: string;
   education?: string;
   skills?: string;
-  default_resume_url?: string;
+  default_resume_url?: string | null;
 }
 
 export interface AccountUpdateData {
@@ -29,8 +29,8 @@ export interface AccountUpdateData {
 }
 
 export const usersApi = {
-  getMyProfile(token: string): Promise<UserWithProfile> {
-    return apiFetch("/users/me/profile", {}, token);
+  getMyProfile(token: string, signal?: AbortSignal): Promise<UserWithProfile> {
+    return apiFetch("/users/me/profile", { signal }, token);
   },
 
   updateMyProfile(data: ProfileUpdateData, token: string): Promise<StudentProfile> {

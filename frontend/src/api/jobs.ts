@@ -12,6 +12,8 @@ export type ApplicationStatus =
   | "rejected"
   | "accepted";
 
+export type StudentStatus = ApplicationStatus | "withdrawn"
+
 export interface Company {
   id: string;
   name: string;
@@ -43,6 +45,7 @@ export interface Job extends JobListItem {
   description: string;
   requirements: string | null;
   has_applied: boolean;
+  application_status: StudentStatus | null;
   is_saved: boolean;
   posted_by: string;
   updated_at: string;
@@ -79,9 +82,9 @@ export interface CandidateQuery {
   skip: number
 }
 
-export interface Application {
+export interface Application<S extends StudentStatus = ApplicationStatus> {
   id: string;
-  status: ApplicationStatus;
+  status: S;
   cover_letter: string | null;
   resume_url: string | null;
   job_id: string;
@@ -90,8 +93,10 @@ export interface Application {
   updated_at: string;
 }
 
-export interface ApplicationWithJob extends Application {
-  job: JobListItem;
+export interface ApplicationWithJob extends Application<StudentStatus> {
+  job: JobListItem
+  can_withdraw: boolean
+  changes: { status: StudentStatus; changed_at: string | null }[]
 }
 
 export interface ApplicationWithStudent extends Application {
@@ -210,8 +215,14 @@ export const applicationsApi = {
     return apiFetch(`/jobs/${jobId}/applications`, {}, token);
   },
 
-  getMyApplications(token: string): Promise<ApplicationWithJob[]> {
-    return apiFetch("/me/applications", {}, token);
+  getMyApplications(token: string, signal?: AbortSignal): Promise<ApplicationWithJob[]> {
+    return apiFetch("/me/applications", { signal }, token)
+  },
+
+  withdraw(application: ApplicationWithJob, token: string): Promise<Application<"withdrawn">> {
+    return apiFetch(`/applications/${application.id}/withdraw`, {
+      method: "POST", body: JSON.stringify({ expected_status: application.status }),
+    }, token)
   },
 
   updateStatus(
@@ -239,7 +250,7 @@ export const savedJobsApi = {
     return apiFetch(`/jobs/${jobId}/save`, { method: "DELETE" }, token);
   },
 
-  list(token: string): Promise<JobListItem[]> {
-    return apiFetch("/me/saved-jobs", {}, token);
+  list(token: string, signal?: AbortSignal): Promise<JobListItem[]> {
+    return apiFetch("/me/saved-jobs", { signal }, token)
   },
 };

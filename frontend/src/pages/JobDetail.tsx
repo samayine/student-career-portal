@@ -92,7 +92,7 @@ function Posting({ job }: { job: Job }) {
       {showForm && <ApplyModal jobTitle={job.title} companyName={company.name} error={error}
         onClose={() => setShowForm(false)} onSubmit={apply} isLoading={submitting} />}
       <Link to={back} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
-        <ArrowLeft size={16} /> Back to jobs
+        <ArrowLeft size={16} /> {back.startsWith("/dashboard") ? "Back to dashboard" : "Back to jobs"}
       </Link>
       <div className="my-8 flex items-center gap-4">
         <CompanyMark company={company} />
@@ -120,7 +120,9 @@ function Posting({ job }: { job: Job }) {
           </dl>
           <div className="mt-6 border-t pt-5">
             {applied ? (
-              <Link to="/dashboard" className="flex items-center gap-2 text-sm text-primary"><Check size={18} /> Applied · Track application</Link>
+              <Link to={`/dashboard?job=${job.id}`} className="flex items-center gap-2 text-sm text-primary">
+                <Check size={18} /> {job.application_status === "withdrawn" ? "Withdrawn · View history" : "Applied · Track application"}
+              </Link>
             ) : !accepting(job) ? (
               <p className="text-sm">Applications are closed.</p>
             ) : student ? (

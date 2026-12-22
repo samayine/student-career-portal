@@ -10,7 +10,15 @@ Start the API and web app below, then open [Ascent](http://localhost:5173). The 
 
 1. Sign in as `student@example.com`. Filter for internships, open **Data Science Intern**, save it and apply with a sample PDF.
 2. In a private window, sign in as `employer1@example.com`. Open that job from the dashboard, download the submitted résumé and shortlist the candidate.
-3. Refresh the student's dashboard to see the new status. The other employer, `employer2@example.com`, can manage only their own listings.
+3. Select **Refresh** on the student dashboard and expand the application to see when it was shortlisted. The other employer, `employer2@example.com`, can manage only their own listings.
+
+## Student workspace
+
+**My job search** groups applications by progress, decisions and withdrawals. Expand a role to see the recorded timeline, review your cover letter and download the résumé you submitted. The profile checklist tracks your bio, education, skills and default résumé. Changing that PDF affects future applications only.
+
+You can withdraw while an application is applied, reviewed or shortlisted. Confirming removes it from the employer’s candidate list and keeps it in your history. Withdrawal is permanent for that posting, so use a separate test application when trying this in the demo.
+
+[Application tracker](docs/student-tracker.png) · [Mobile timeline](docs/student-mobile.png) · [Browser test fixtures](frontend/tests/student.spec.ts)
 
 ## Employer workspace
 

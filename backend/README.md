@@ -22,6 +22,8 @@ HAVING count(*) > 1;
 
 Review each group and preserve the intended status, submission and résumé before retrying. The migration never chooses a record to discard.
 
+Revision `b71d6c029ea4` adds the withdrawn status and an application history table. Stop older API workers before upgrading so all status writes use the new history logic. Existing submissions keep their original dates. Earlier decisions appear with an unknown transition date. Back up the database before downgrading. Downgrade drops change history and stops if withdrawals exist.
+
 The old `/uploads/...` values are storage references. Clients use `GET /api/resumes/{filename}` with a bearer token for PDFs and `GET /api/logos/{filename}` for logos. Legacy UUID-named PDFs remain accessible through existing profile or application references. Unlinked legacy files require a fresh upload. Keep the original directory when deploying the upgrade.
 
 ## Tests

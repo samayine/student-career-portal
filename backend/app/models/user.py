@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class UserRole(str, Enum):
-    STUDENT = "student"
+    CANDIDATE = "candidate"
     EMPLOYER = "employer"
     ADMIN = "admin"
 
@@ -37,7 +37,7 @@ class User(Base):
     first_name: Mapped[str] = mapped_column(String, nullable=False)
     last_name: Mapped[str] = mapped_column(String, nullable=False)
 
-    role: Mapped[UserRole] = mapped_column(SQLEnum(UserRole), default=UserRole.STUDENT, nullable=False)
+    role: Mapped[UserRole] = mapped_column(SQLEnum(UserRole), default=UserRole.CANDIDATE, nullable=False)
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
@@ -58,14 +58,16 @@ class User(Base):
     company: Mapped[Company | None] = relationship("Company", back_populates="owner", uselist=False)
     posted_jobs: Mapped[list[Job]] = relationship("Job", foreign_keys="Job.posted_by", back_populates="poster")
     applications: Mapped[list[JobApplication]] = relationship(
-        "JobApplication", foreign_keys="JobApplication.student_id", back_populates="student"
+        "JobApplication", foreign_keys="JobApplication.candidate_id", back_populates="candidate"
     )
     saved_jobs: Mapped[list[Job]] = relationship("Job", secondary="saved_jobs", back_populates="saved_by")
-    profile: Mapped[StudentProfile | None] = relationship("StudentProfile", back_populates="user", uselist=False)
+    profile: Mapped[CandidateProfile | None] = relationship(
+        "CandidateProfile", back_populates="user", uselist=False
+    )
 
 
-class StudentProfile(Base):
-    __tablename__ = "student_profiles"
+class CandidateProfile(Base):
+    __tablename__ = "candidate_profiles"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

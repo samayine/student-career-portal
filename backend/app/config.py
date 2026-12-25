@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment variables and .env."""
 
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/career_portal"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ascent"
 
     SECRET_KEY: str = ""
 

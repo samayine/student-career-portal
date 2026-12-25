@@ -17,25 +17,25 @@ async def seed_database():
     async with async_session_maker() as session:
         logger.info("Starting database seeding...")
 
-        student_email = "student@example.com"
-        result = await session.execute(select(User).where(User.email == student_email))
-        student = result.scalar_one_or_none()
-        
-        if not student:
-            logger.info("Creating student user...")
-            student = User(
-                email=student_email,
+        candidate_email = "candidate@example.com"
+        result = await session.execute(select(User).where(User.email == candidate_email))
+        candidate = result.scalar_one_or_none()
+
+        if not candidate:
+            logger.info("Creating candidate user...")
+            candidate = User(
+                email=candidate_email,
                 hashed_password=hash_password("password123"),
-                first_name="Sam",
-                last_name="Student",
-                role=UserRole.STUDENT,
+                first_name="Alex",
+                last_name="Candidate",
+                role=UserRole.CANDIDATE,
                 is_active=True,
             )
-            session.add(student)
+            session.add(candidate)
             await session.commit()
-            await session.refresh(student)
+            await session.refresh(candidate)
         else:
-            logger.info("Student user already exists.")
+            logger.info("Candidate user already exists.")
 
         employer1_email = "employer1@example.com"
         result = await session.execute(select(User).where(User.email == employer1_email))
@@ -179,7 +179,7 @@ async def seed_database():
 
         logger.info("Database seeding completed.")
         logger.info("Seeded accounts (local development only):")
-        logger.info("  Student:   student@example.com   / password123")
+        logger.info("  Candidate: candidate@example.com / password123")
         logger.info("  Employer1: employer1@example.com / password123")
         logger.info("  Employer2: employer2@example.com / password123")
 

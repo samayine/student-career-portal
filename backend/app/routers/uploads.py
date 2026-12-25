@@ -52,7 +52,7 @@ async def upload_file(file: UploadFile, current_user: User = Depends(get_current
     if file.size is not None and file.size > limit:
         raise HTTPException(413, "File exceeds the upload limit")
     header = await file.read(12)
-    if current_user.role == UserRole.STUDENT:
+    if current_user.role == UserRole.CANDIDATE:
         if file.content_type != "application/pdf" or not header.startswith(b"%PDF-"):
             raise BadRequestException("Choose a PDF résumé")
         path = resume_path(current_user.id, f"{uuid4()}.pdf")
@@ -88,16 +88,16 @@ async def download_resume(
     if not valid_filename(filename):
         raise NotFoundException("Résumé")
     url = f"/uploads/{filename}"
-    if current_user.role == UserRole.STUDENT:
+    if current_user.role == UserRole.CANDIDATE:
         path = await owned_resume(db, current_user.id, url)
     else:
-        query = select(JobApplication.student_id).join(Job).where(
+        query = select(JobApplication.candidate_id).join(Job).where(
             JobApplication.resume_url == url, JobApplication.visible_to_employers
         )
         if current_user.role != UserRole.ADMIN:
             query = query.where(Job.posted_by == current_user.id)
-        student_id = await db.scalar(query)
-        path = await owned_resume(db, student_id, url) if student_id else None
+        candidate_id = await db.scalar(query)
+        path = await owned_resume(db, candidate_id, url) if candidate_id else None
     if not path:
         raise NotFoundException("Résumé")
     return FileResponse(

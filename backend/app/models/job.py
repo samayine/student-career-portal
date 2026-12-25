@@ -159,10 +159,10 @@ class Job(Base):
 
 
 class JobApplication(Base):
-    """A student's application to a job."""
+    """A candidate's application to a job."""
 
     __tablename__ = "job_applications"
-    __table_args__ = (UniqueConstraint("job_id", "student_id", name="uq_application_job_student"),)
+    __table_args__ = (UniqueConstraint("job_id", "candidate_id", name="uq_application_job_candidate"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -179,7 +179,7 @@ class JobApplication(Base):
     job_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    student_id: Mapped[uuid.UUID] = mapped_column(
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
 
@@ -198,7 +198,7 @@ class JobApplication(Base):
     )
 
     job: Mapped[Job] = relationship("Job", back_populates="applications")
-    student: Mapped[User] = relationship("User", foreign_keys=[student_id], back_populates="applications")
+    candidate: Mapped[User] = relationship("User", foreign_keys=[candidate_id], back_populates="applications")
     changes: Mapped[list[ApplicationChange]] = relationship(
         "ApplicationChange", order_by="ApplicationChange.id", passive_deletes="all"
     )

@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Ascent API",
-    description="Student job discovery and hiring workflow API.",
+    description="Job discovery and hiring platform API for candidates and employers.",
     version="1.0.0",
     lifespan=lifespan,
     docs_url="/docs",

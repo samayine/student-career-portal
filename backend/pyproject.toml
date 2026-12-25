@@ -1,7 +1,7 @@
 [project]
 name = "ascent-api"
 version = "1.0.0"
-description = "Student job discovery and hiring workflow API"
+description = "Job discovery and hiring platform API for candidates and employers"
 readme = "README.md"
 authors = [
     { name = "samayine", email = "samiayine3@gmail.com" }

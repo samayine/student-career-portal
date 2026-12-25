@@ -28,7 +28,7 @@ def redirect(path: str) -> RedirectResponse:
 
 
 @router.get("/{provider}/authorize")
-async def authorize(provider: Provider, role: PublicRole = UserRole.STUDENT):
+async def authorize(provider: Provider, role: PublicRole = UserRole.CANDIDATE):
     if not all(credentials(provider)):
         return redirect("/login?error=provider_unavailable")
 
@@ -53,7 +53,7 @@ async def callback(
     role, _, nonce = remainder.partition(".")
     if (
         not code or not all(credentials(provider))
-        or source != provider or role not in ("student", "employer") or not nonce
+        or source != provider or role not in ("candidate", "employer") or not nonce
         or not secrets.compare_digest(state.encode(), oauth_state.encode())
     ):
         return redirect("/login?error=oauth_failed")

@@ -12,8 +12,8 @@ from app.models.user import User, UserRole
 from app.schemas.job import (
     ApplicationCreate,
     ApplicationRead,
+    ApplicationReadWithCandidate,
     ApplicationReadWithJob,
-    ApplicationReadWithStudent,
     ApplicationStatusUpdate,
     ApplicationWithdrawal,
     CandidatePage,
@@ -66,14 +66,14 @@ async def get_pipeline(
 
 @router.get(
     "/jobs/{job_id}/applications",
-    response_model=list[ApplicationReadWithStudent],
+    response_model=list[ApplicationReadWithCandidate],
     dependencies=[Depends(require_job_access)],
 )
 async def list_job_applications(job_id: UUID, db: AsyncSession = Depends(get_db)):
     """Full application list for existing API clients."""
     result = await db.execute(
         select(JobApplication)
-        .options(selectinload(JobApplication.student))
+        .options(selectinload(JobApplication.candidate))
         .where(JobApplication.job_id == job_id, JobApplication.visible_to_employers)
         .order_by(JobApplication.applied_at.desc())
     )
@@ -105,11 +105,9 @@ async def get_my_applications(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Get the current student's job applications (with job details).
-    """
-    if current_user.role != UserRole.STUDENT:
-        raise ForbiddenException(detail="Only students have applications")
+    """Get the current candidate's job applications with job details."""
+    if current_user.role != UserRole.CANDIDATE:
+        raise ForbiddenException(detail="Only candidates have applications")
 
     result = await db.execute(
         select(JobApplication)
@@ -117,7 +115,7 @@ async def get_my_applications(
             selectinload(JobApplication.job).selectinload(Job.company),
             joinedload(JobApplication.changes),
         )
-        .where(JobApplication.student_id == current_user.id)
+        .where(JobApplication.candidate_id == current_user.id)
         .order_by(JobApplication.updated_at.desc(), JobApplication.id)
     )
     return result.unique().scalars().all()

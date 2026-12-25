@@ -52,7 +52,7 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         for code, tamper in (("", False), ("code", True)):
             state = await self.start_login()
             if tamper:
-                state = state.replace("employer", "student")
+                state = state.replace("employer", "candidate")
             result = await self.client.get(
                 "/api/auth/oauth/google/callback", params={"code": code, "state": state}
             )
@@ -66,7 +66,7 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         self.db.scalar.assert_not_called()
 
     async def test_session_handoff_preserves_existing_role_and_checks_active(self):
-        user = User(id=uuid4(), role=UserRole.STUDENT, is_active=False)
+        user = User(id=uuid4(), role=UserRole.CANDIDATE, is_active=False)
         self.db.scalar.return_value = user
         identity = Identity(email="sam@example.org", first_name="Sam", last_name="A")
         with patch("app.routers.oauth.verified_identity", return_value=identity):
@@ -83,5 +83,5 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         session = await self.client.post("/api/auth/oauth/session")
         payload = decode_token(session.json()["access_token"])
         assert payload is not None
-        self.assertEqual(payload["role"], "student")
+        self.assertEqual(payload["role"], "candidate")
         self.assertEqual((await self.client.post("/api/auth/oauth/session")).status_code, 401)

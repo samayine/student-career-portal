@@ -152,9 +152,9 @@ async def get_job(
     ):
         raise NotFoundException("Job")
     result = JobRead.model_validate(job)
-    if current_user and current_user.role == UserRole.STUDENT:
+    if current_user and current_user.role == UserRole.CANDIDATE:
         applied = select(JobApplication.status).where(
-            JobApplication.student_id == current_user.id, JobApplication.job_id == job.id
+            JobApplication.candidate_id == current_user.id, JobApplication.job_id == job.id
         )
         saved = select(saved_jobs).where(
             saved_jobs.c.user_id == current_user.id, saved_jobs.c.job_id == job.id
@@ -253,9 +253,9 @@ async def save_job(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Bookmark a job. Students only."""
-    if current_user.role != UserRole.STUDENT:
-        raise ForbiddenException(detail="Only students can save jobs")
+    """Bookmark a job. Candidates only."""
+    if current_user.role != UserRole.CANDIDATE:
+        raise ForbiddenException(detail="Only candidates can save jobs")
     job = await _get_job_or_404(job_id, db)
 
     if job.status == JobStatus.DRAFT:
@@ -287,7 +287,7 @@ async def list_saved_jobs(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get all jobs bookmarked by the current student."""
+    """Get all jobs bookmarked by the current candidate."""
     result = await db.execute(
         select(Job)
         .join(saved_jobs, saved_jobs.c.job_id == Job.id)

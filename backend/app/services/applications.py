@@ -18,10 +18,10 @@ from app.utils.exceptions import (
 
 
 async def submit_application(
-    db: AsyncSession, student: User, job_id: UUID, data: ApplicationCreate
+    db: AsyncSession, candidate: User, job_id: UUID, data: ApplicationCreate
 ) -> JobApplication:
-    if student.role != UserRole.STUDENT:
-        raise ForbiddenException("Only students can apply to jobs")
+    if candidate.role != UserRole.CANDIDATE:
+        raise ForbiddenException("Only candidates can apply to jobs")
 
     # Concurrent applicants may read together. Closing the posting must wait.
     job = await db.scalar(select(Job).where(Job.id == job_id).with_for_update(read=True))
@@ -29,12 +29,12 @@ async def submit_application(
         raise NotFoundException("Job")
     if job.status != JobStatus.ACTIVE or (job.deadline and job.deadline <= datetime.now(UTC)):
         raise BadRequestException("This job is no longer accepting applications")
-    await validate_resume(db, student.id, data.resume_url)
+    await validate_resume(db, candidate.id, data.resume_url)
 
     statement = (
         insert(JobApplication)
-        .values(**data.model_dump(), job_id=job_id, student_id=student.id)
-        .on_conflict_do_nothing(constraint="uq_application_job_student")
+        .values(**data.model_dump(), job_id=job_id, candidate_id=candidate.id)
+        .on_conflict_do_nothing(constraint="uq_application_job_candidate")
         .returning(JobApplication)
     )
     application = await db.scalar(statement)
@@ -66,7 +66,7 @@ async def change_status(
     db: AsyncSession, user: User, application_id: UUID, update: ApplicationStatusUpdate,
 ) -> JobApplication:
     if update.status == ApplicationStatus.WITHDRAWN:
-        raise ForbiddenException("Only the student can withdraw an application.")
+        raise ForbiddenException("Only the candidate can withdraw an application.")
     row = (await db.execute(
         select(JobApplication, Job.posted_by).join(Job)
         .where(JobApplication.id == application_id)
@@ -81,13 +81,13 @@ async def change_status(
 
 
 async def withdraw_application(
-    db: AsyncSession, student: User, application_id: UUID, expected: ApplicationStatus,
+    db: AsyncSession, candidate: User, application_id: UUID, expected: ApplicationStatus,
 ) -> JobApplication:
-    if student.role != UserRole.STUDENT:
-        raise ForbiddenException("Only students can withdraw applications.")
+    if candidate.role != UserRole.CANDIDATE:
+        raise ForbiddenException("Only candidates can withdraw applications.")
     application = await db.scalar(
         select(JobApplication)
-        .where(JobApplication.id == application_id, JobApplication.student_id == student.id)
+        .where(JobApplication.id == application_id, JobApplication.candidate_id == candidate.id)
         .with_for_update()
     )
     if not application:

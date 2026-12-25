@@ -8,7 +8,7 @@ from sqlalchemy.orm import contains_eager
 
 from app.models.job import ApplicationStatus, Job, JobApplication, JobStatus
 from app.models.user import User
-from app.schemas.job import ApplicationReadWithStudent, CandidatePage, HiringSummary
+from app.schemas.job import ApplicationReadWithCandidate, CandidatePage, HiringSummary
 from app.utils.exceptions import BadRequestException
 
 HIRING_STAGES = tuple(stage for stage in ApplicationStatus if stage != ApplicationStatus.WITHDRAWN)
@@ -68,7 +68,7 @@ async def candidate_page(
 
     rows = await db.execute(
         select(JobApplication.status, func.count())
-        .join(JobApplication.student)
+        .join(JobApplication.candidate)
         .where(*filters)
         .group_by(JobApplication.status)
     )
@@ -84,14 +84,14 @@ async def candidate_page(
     }
     items = await db.scalars(
         select(JobApplication)
-        .join(JobApplication.student)
-        .options(contains_eager(JobApplication.student).defer(User.hashed_password))
+        .join(JobApplication.candidate)
+        .options(contains_eager(JobApplication.candidate).defer(User.hashed_password))
         .where(*filters)
         .order_by(ordering[sort], JobApplication.id)
         .offset(skip).limit(limit)
     )
     return CandidatePage(
-        items=[ApplicationReadWithStudent.model_validate(item) for item in items.all()],
+        items=[ApplicationReadWithCandidate.model_validate(item) for item in items.all()],
         stages=stages,
         total=stages[stage] if stage else sum(stages.values()),
     )

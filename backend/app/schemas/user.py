@@ -13,12 +13,12 @@ class UserBase(BaseModel):
     last_name: str
 
 
-PublicRole = Literal[UserRole.STUDENT, UserRole.EMPLOYER]
+PublicRole = Literal[UserRole.CANDIDATE, UserRole.EMPLOYER]
 
 
 class UserCreate(UserBase):
     password: str = Field(min_length=8)
-    role: PublicRole = UserRole.STUDENT
+    role: PublicRole = UserRole.CANDIDATE
 
     @field_validator("password")
     @classmethod
@@ -42,25 +42,29 @@ class UserRead(UserBase):
     # Allows Pydantic to read data from SQLAlchemy model objects
     model_config = ConfigDict(from_attributes=True)
 
-class StudentProfileBase(BaseModel):
+class CandidateProfileBase(BaseModel):
     bio: str | None = None
     education: str | None = None
     skills: str | None = None
     default_resume_url: str | None = None
 
-class StudentProfileCreate(StudentProfileBase):
+
+class CandidateProfileCreate(CandidateProfileBase):
     pass
 
-class StudentProfileUpdate(StudentProfileBase):
+
+class CandidateProfileUpdate(CandidateProfileBase):
     pass
 
-class StudentProfileRead(StudentProfileBase):
+
+class CandidateProfileRead(CandidateProfileBase):
     id: uuid.UUID
     user_id: uuid.UUID
     created_at: datetime
     updated_at: datetime
-    
+
     model_config = ConfigDict(from_attributes=True)
 
+
 class UserReadWithProfile(UserRead):
-    profile: StudentProfileRead | None = None
+    profile: CandidateProfileRead | None = None

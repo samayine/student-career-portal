@@ -121,16 +121,16 @@ class ApplicationRead(BaseModel):
     cover_letter: str | None
     resume_url: str | None
     job_id: UUID
-    student_id: UUID
+    candidate_id: UUID
     applied_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
 
 
-class ApplicationReadWithStudent(ApplicationRead):
+class ApplicationReadWithCandidate(ApplicationRead):
     """Application record paired with applicant user details."""
-    student: UserRead
+    candidate: UserRead
 
 
 class ApplicationChangeRead(BaseModel):
@@ -154,6 +154,6 @@ class HiringSummary(BaseModel):
 
 
 class CandidatePage(BaseModel):
-    items: list[ApplicationReadWithStudent]
+    items: list[ApplicationReadWithCandidate]
     total: int
     stages: dict[ApplicationStatus, int]

@@ -5,10 +5,10 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import StudentProfile, User, UserRole
+from app.models.user import CandidateProfile, User, UserRole
 from app.schemas.user import (
-    StudentProfileRead,
-    StudentProfileUpdate,
+    CandidateProfileRead,
+    CandidateProfileUpdate,
     UserRead,
     UserReadWithProfile,
     UserUpdate,
@@ -51,24 +51,22 @@ async def get_my_profile(
     user = result.scalar_one()
     return user
 
-@router.patch("/me/profile", response_model=StudentProfileRead)
+@router.patch("/me/profile", response_model=CandidateProfileRead)
 async def update_my_profile(
-    profile_update: StudentProfileUpdate,
+    profile_update: CandidateProfileUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Update student profile.
-    """
-    if current_user.role != UserRole.STUDENT:
-        raise ForbiddenException(detail="Only students have profiles")
-        
+    """Update candidate profile."""
+    if current_user.role != UserRole.CANDIDATE:
+        raise ForbiddenException(detail="Only candidates have profiles")
+
     await validate_resume(db, current_user.id, profile_update.default_resume_url)
-    result = await db.execute(select(StudentProfile).where(StudentProfile.user_id == current_user.id))
+    result = await db.execute(select(CandidateProfile).where(CandidateProfile.user_id == current_user.id))
     profile = result.scalar_one_or_none()
-    
+
     if not profile:
-        profile = StudentProfile(user_id=current_user.id)
+        profile = CandidateProfile(user_id=current_user.id)
         db.add(profile)
         
     update_data = profile_update.model_dump(exclude_unset=True)

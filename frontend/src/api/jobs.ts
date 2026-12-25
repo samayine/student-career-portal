@@ -1,8 +1,6 @@
 import { apiFetch, API_URL, request } from "./client"
 import type { User } from "./auth"
 
-// ─── Types ─────────────────────────────────────────────────────────────────
-
 export type JobType = "full_time" | "part_time" | "internship" | "contract";
 export type JobStatus = "active" | "closed" | "draft";
 export type ApplicationStatus =
@@ -156,8 +154,6 @@ export const jobsApi = {
   },
 };
 
-// ─── Uploads API ───────────────────────────────────────────────────────────
-
 export const uploadsApi = {
   upload(file: File, token: string): Promise<{ url: string }> {
     const formData = new FormData();
@@ -177,8 +173,6 @@ export function logoUrl(url: string) {
   return url.startsWith("/uploads/") ? API_URL + url.replace("/uploads/", "/logos/") : url
 }
 
-// ─── Companies API ─────────────────────────────────────────────────────────
-
 export const companiesApi = {
   list(): Promise<Company[]> {
     return apiFetch("/companies");
@@ -195,8 +189,6 @@ export const companiesApi = {
     return apiFetch("/companies", { method: "POST", body: JSON.stringify(data) }, token);
   },
 };
-
-// ─── Applications API ──────────────────────────────────────────────────────
 
 export const applicationsApi = {
   apply(
@@ -238,8 +230,6 @@ export const applicationsApi = {
     );
   },
 };
-
-// ─── Saved Jobs API ────────────────────────────────────────────────────────
 
 export const savedJobsApi = {
   save(jobId: string, token: string): Promise<void> {

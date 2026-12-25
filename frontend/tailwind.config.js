@@ -43,7 +43,7 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Extended surface system from Stitch
+        // Surface palette tokens
         surface: {
           DEFAULT: "hsl(var(--surface))",
           lowest: "hsl(var(--surface-lowest))",

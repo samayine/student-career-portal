@@ -45,7 +45,7 @@
   }
 
   .dark {
-    /* Stitch "Apex Slate" dark palette */
+    /* Dark palette */
     --background: 214 32% 7%;
     --foreground: 210 24% 96%;
 
@@ -74,7 +74,7 @@
     --input: 240 9% 24%;
     --ring: 157 77% 70%;
 
-    /* Extended palette for Stitch design system */
+    /* Surface and semantic tokens */
     --surface-lowest: 216 32% 6%;
     --surface-low: 222 28% 12%;
     --surface: 214 32% 7%;

@@ -25,8 +25,6 @@ from sqlalchemy.orm import column_property, relationship
 from app.database import Base
 
 
-# ─── Enums ────────────────────────────────────────────────────────────────────
-
 class JobType(str, Enum):
     FULL_TIME = "full_time"
     PART_TIME = "part_time"
@@ -48,8 +46,6 @@ class ApplicationStatus(str, Enum):
     ACCEPTED = "accepted"
     WITHDRAWN = "withdrawn"
 
-
-# ─── Models ───────────────────────────────────────────────────────────────────
 
 saved_jobs = Table(
     "saved_jobs",
@@ -82,7 +78,6 @@ class Company(Base):
     location = Column(String(255), nullable=True)
     industry = Column(String(255), nullable=True)
 
-    # FK → User (the employer who registered the company)
     owner_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
 
     created_at = Column(

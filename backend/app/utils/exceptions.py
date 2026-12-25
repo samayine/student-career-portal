@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 class NotFoundException(HTTPException):
     """Raised when a requested resource doesn't exist."""
 
-    def __init__(self, resource: str = "Resource", detail: str = None):
+    def __init__(self, resource: str = "Resource", detail: str | None = None):
         super().__init__(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=detail or f"{resource} not found",

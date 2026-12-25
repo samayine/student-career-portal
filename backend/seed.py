@@ -10,15 +10,14 @@ from app.models.job import Company, Job, JobStatus, JobType
 from app.models.user import User, UserRole
 from app.utils.security import hash_password
 
-# Set up logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 
 async def seed_database():
     async with async_session_maker() as session:
         logger.info("Starting database seeding...")
 
-        # 1. Create a Student User
         student_email = "student@example.com"
         result = await session.execute(select(User).where(User.email == student_email))
         student = result.scalar_one_or_none()
@@ -39,7 +38,6 @@ async def seed_database():
         else:
             logger.info("Student user already exists.")
 
-        # 2. Create Employer Users
         employer1_email = "employer1@example.com"
         result = await session.execute(select(User).where(User.email == employer1_email))
         employer1 = result.scalar_one_or_none()
@@ -76,7 +74,6 @@ async def seed_database():
             await session.commit()
             await session.refresh(employer2)
 
-        # 3. Create Companies
         result = await session.execute(select(Company).where(Company.name == "Global Tech Corp"))
         company1 = result.scalar_one_or_none()
         if not company1:
@@ -109,8 +106,6 @@ async def seed_database():
             await session.commit()
             await session.refresh(company2)
 
-        # 4. Create Jobs
-        # Only add jobs if there are none for these companies to avoid endless duplicates
         result = await session.execute(select(Job).where(Job.company_id == company1.id))
         if not result.scalars().first():
             logger.info("Seeding jobs for Company 1...")
@@ -183,11 +178,11 @@ async def seed_database():
             session.add_all(jobs2)
             await session.commit()
 
-        logger.info("Database seeding completed successfully!")
-        logger.info("--- TEST ACCOUNTS ---")
-        logger.info("Student:  student@example.com    / password123")
-        logger.info("Employer1: employer1@example.com  / password123")
-        logger.info("Employer2: employer2@example.com  / password123")
+        logger.info("Database seeding completed.")
+        logger.info("Seeded accounts (local development only):")
+        logger.info("  Student:   student@example.com   / password123")
+        logger.info("  Employer1: employer1@example.com / password123")
+        logger.info("  Employer2: employer2@example.com / password123")
 
 
 if __name__ == "__main__":

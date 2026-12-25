@@ -8,7 +8,6 @@ from app.config import settings
 from app.routers import applications, auth, jobs, uploads, users
 
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
@@ -16,15 +15,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Career Portal API",
-    description="Web-Based Student Career Development and Job Portal",
+    title="Ascent API",
+    description="Student job discovery and hiring workflow API.",
     version="1.0.0",
     lifespan=lifespan,
-    docs_url="/docs",         # Swagger UI
-    redoc_url="/redoc",       # ReDoc (alternative docs)
+    docs_url="/docs",
+    redoc_url="/redoc",
     openapi_url="/openapi.json",
 )
-
 
 
 app.add_middleware(
@@ -36,13 +34,13 @@ app.add_middleware(
     expose_headers=["X-Total-Count"],
 )
 
-# ── Health Check Endpoint ─────────────────────────────────────
+
 @app.get("/", tags=["Health"])
 async def health_check():
-    """Health check endpoint — confirms the API is running."""
+    """Confirm the API process is running."""
     return {
         "status": "healthy",
-        "message": "🎓 Career Portal API is running!",
+        "message": "Ascent API is running",
         "version": "1.0.0",
         "docs": "/docs",
     }

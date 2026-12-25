@@ -8,8 +8,6 @@ from app.schemas.user import UserRead
 from app.models.job import ApplicationStatus, JobStatus, JobType
 
 
-# ─── Company Schemas ──────────────────────────────────────────────────────────
-
 class CompanyBase(BaseModel):
     name: str = Field(..., min_length=2, max_length=255)
     description: Optional[str] = None
@@ -30,8 +28,6 @@ class CompanyRead(CompanyBase):
 
     model_config = {"from_attributes": True}
 
-
-# ─── Job Schemas ──────────────────────────────────────────────────────────────
 
 class JobBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=255)
@@ -106,8 +102,6 @@ class JobListItem(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ─── Application Schemas ──────────────────────────────────────────────────────
-
 class ApplicationCreate(BaseModel):
     cover_letter: Optional[str] = None
     resume_url: Optional[str] = None
@@ -136,7 +130,7 @@ class ApplicationRead(BaseModel):
 
 
 class ApplicationReadWithStudent(ApplicationRead):
-    """For employer's job applications view — includes student info."""
+    """Application record paired with applicant user details."""
     student: UserRead
 
 
@@ -147,7 +141,7 @@ class ApplicationChangeRead(BaseModel):
 
 
 class ApplicationReadWithJob(ApplicationRead):
-    """For student's 'my applications' view — includes job info."""
+    """Application record paired with job summary and history."""
     job: JobListItem
     can_withdraw: bool
     changes: list[ApplicationChangeRead]

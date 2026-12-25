@@ -24,15 +24,11 @@ router.include_router(oauth_router)
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
-    """
-    Register a new user.
-    """
-    # Check if user already exists
+    """Register a new user."""
     result = await db.execute(select(User).where(User.email == user_in.email))
     if result.scalar_one_or_none():
         raise BadRequestException(detail="Email already registered")
 
-    # Create new user
     db_user = User(
         email=user_in.email,
         hashed_password=await run_in_threadpool(hash_password, user_in.password),
@@ -53,10 +49,7 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    OAuth2 compatible token login, getting an access token for future requests.
-    """
-    # Find user by email
+    """OAuth2-compatible password login returning access and refresh tokens."""
     result = await db.execute(select(User).where(User.email == form_data.username))
     user = result.scalar_one_or_none()
 
@@ -66,8 +59,6 @@ async def login(
     if not user.is_active:
         raise BadRequestException(detail="Inactive user")
 
-    # Create tokens
-    # Note: 'sub' (subject) in JWT is conventionally the user identifier (UUID as string)
     token_data = {"sub": str(user.id), "role": user.role}
 
     access_token = create_access_token(data=token_data)

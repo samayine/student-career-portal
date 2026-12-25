@@ -1,7 +1,7 @@
 [project]
 name = "career-portal-api"
 version = "0.1.0"
-description = "Add your description here"
+description = "Student job discovery and hiring workflow API"
 readme = "README.md"
 authors = [
     { name = "samayine", email = "samiayine3@gmail.com" }

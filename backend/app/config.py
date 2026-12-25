@@ -6,15 +6,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """
-    Application settings loaded from environment variables / .env file.
+    """Application settings loaded from environment variables and .env."""
 
-    """
-
-    # ── Database ──────────────────────────────────────────────
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/career_portal"
 
-    # ── JWT Authentication ────────────────────────────────────
     SECRET_KEY: str = ""
 
     @field_validator("SECRET_KEY")
@@ -29,14 +24,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-    # ── CORS ──────────────────────────────────────────────────
     CORS_ORIGINS: str = "http://localhost:5173"
 
-    # ── File Uploads ──────────────────────────────────────────
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = 10
 
-    # ── OAuth & Services ──────────────────────────────────────
     FRONTEND_URL: str = "http://localhost:5173"
     BACKEND_URL: str = "http://localhost:8000"
     GOOGLE_CLIENT_ID: str = ""
@@ -54,7 +46,6 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=True,
     )
-
 
 
 settings = Settings()

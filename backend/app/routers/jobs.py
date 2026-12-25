@@ -27,8 +27,6 @@ router = APIRouter(prefix="/jobs", tags=["Jobs"])
 company_router = APIRouter(prefix="/companies", tags=["Companies"])
 
 
-# ─── Helper ───────────────────────────────────────────────────────────────────
-
 async def _get_job_or_404(job_id: UUID, db: AsyncSession, *, lock: bool = False) -> Job:
     statement = select(Job).options(selectinload(Job.company)).where(Job.id == job_id)
     if lock:
@@ -39,8 +37,6 @@ async def _get_job_or_404(job_id: UUID, db: AsyncSession, *, lock: bool = False)
         raise NotFoundException(detail="Job not found")
     return job
 
-
-# ─── Company Endpoints ────────────────────────────────────────────────────────
 
 @company_router.post("", response_model=CompanyRead, status_code=status.HTTP_201_CREATED)
 async def create_company(
@@ -82,8 +78,6 @@ async def get_my_company(
         raise NotFoundException(detail="You don't have a company profile yet")
     return current_user.company
 
-
-# ─── Job Listing & Detail ─────────────────────────────────────────────────────
 
 @router.get("", response_model=List[JobListItem])
 async def list_jobs(
@@ -167,8 +161,6 @@ async def get_job(
     return result
 
 
-# ─── Job Management (Employers) ───────────────────────────────────────────────
-
 @router.post("", response_model=JobRead, status_code=status.HTTP_201_CREATED)
 async def create_job(
     job_in: JobCreate,
@@ -235,8 +227,6 @@ async def delete_job(
     job.status = JobStatus.CLOSED
     await db.commit()
 
-
-# ─── Save / Bookmark Jobs (Students) ─────────────────────────────────────────
 
 me_router = APIRouter(prefix="/me", tags=["Me"])
 

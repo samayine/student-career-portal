@@ -40,7 +40,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (data: Registration) => {
     await authApi.register(data);
-    // Auto login after successful registration
     await login({ email: data.email, password: data.password });
   };
 
@@ -51,15 +50,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshSession = async () => {
-    if (token) {
-      try {
-        const userData = await authApi.getMe(token);
-        setUser(userData);
-      } catch (error) {
-        console.error("Failed to refresh session", error);
-      }
+    if (!token) return
+    try {
+      setUser(await authApi.getMe(token))
+    } catch {
+      // Keep the active session intact if the refresh request fails transiently.
     }
-  };
+  }
 
   return (
     <AuthContext.Provider value={{ user, token, isLoading, login, loginWithToken, register, logout, refreshSession }}>

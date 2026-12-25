@@ -47,7 +47,7 @@ export default function PrivacyPolicy() {
         },
         {
           heading: "Legal Requirements",
-          text: "We may disclose your information if required to do so by law, in response to valid legal process, or to protect the rights, property, or safety of Student Career Portal, our users, or the public.",
+          text: "We may disclose your information if required to do so by law, in response to valid legal process, or to protect the rights, property, or safety of Ascent, our users, or the public.",
         },
       ],
     },
@@ -73,7 +73,7 @@ export default function PrivacyPolicy() {
         },
         {
           heading: "Data Deletion",
-          text: "You may request deletion of your account and associated personal data by contacting us at privacy@studentcareerportal.com. Note that some data may be retained for legal compliance or to resolve disputes.",
+          text: "You may request deletion of your account and associated personal data by contacting us at privacy@ascent.example. Note that some data may be retained for legal compliance or to resolve disputes.",
         },
         {
           heading: "Data Portability",
@@ -122,15 +122,14 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Privacy Inquiries",
-          text: "If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact our Privacy Team at privacy@studentcareerportal.com. We will respond to all inquiries within 5 business days.",
+          text: "If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact our Privacy Team at privacy@ascent.example. We will respond to all inquiries within 5 business days.",
         },
       ],
     },
   ]
 
   return (
-    <div className="bg-background min-h-screen">
-      {/* Header */}
+    <div className="bg-background min-h-screen pt-16">
       <div className="border-b bg-muted/30">
         <div className="container mx-auto px-4 py-16 max-w-3xl">
           <div className="inline-flex items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground mb-6">
@@ -146,7 +145,6 @@ export default function PrivacyPolicy() {
         </div>
       </div>
 
-      {/* Table of Contents */}
       <div className="border-b">
         <div className="container mx-auto px-4 py-8 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-4">Contents</p>
@@ -161,7 +159,6 @@ export default function PrivacyPolicy() {
         </div>
       </div>
 
-      {/* Content */}
       <div className="container mx-auto px-4 py-16 max-w-3xl">
         <div className="space-y-12">
           {sections.map((section) => (
@@ -180,12 +177,11 @@ export default function PrivacyPolicy() {
           ))}
         </div>
 
-        {/* Footer note */}
         <div className="mt-12 p-6 rounded-2xl bg-muted/50 border border-border">
           <p className="text-sm text-muted-foreground leading-relaxed">
             This Privacy Policy is effective as of August 15, 2026. For privacy-related inquiries, contact{" "}
-            <a href="mailto:privacy@studentcareerportal.com" className="text-foreground underline underline-offset-4 hover:text-primary transition-colors">
-              privacy@studentcareerportal.com
+            <a href="mailto:privacy@ascent.example" className="text-foreground underline underline-offset-4 hover:text-primary transition-colors">
+              privacy@ascent.example
             </a>
             .
           </p>

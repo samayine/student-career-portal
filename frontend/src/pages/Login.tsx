@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate, useLocation, Link } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
 import { authApi } from "@/api/auth"
-import { Eye, EyeOff, Mail, Lock, Sparkles, ArrowRight } from "lucide-react"
+import { Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react"
 
 export default function Login() {
   const [email, setEmail] = useState("")
@@ -27,8 +27,8 @@ export default function Login() {
     try {
       await login({ email, password })
       navigate(from, { replace: true })
-    } catch (err: any) {
-      setError(err.message || "Failed to login")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to sign in")
     } finally {
       setIsLoading(false)
     }
@@ -36,17 +36,12 @@ export default function Login() {
 
   return (
     <div className="min-h-screen pt-16 flex">
-      {/* ─── Left Branded Panel ─── */}
       <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-gradient-to-br from-[hsl(var(--primary-container))] via-[hsl(var(--secondary-container))] to-[hsl(245,50%,15%)]">
-        {/* Gradient mesh overlay */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(99,102,241,0.3)_0%,transparent_50%),radial-gradient(circle_at_70%_80%,rgba(45,212,191,0.2)_0%,transparent_50%)]" />
 
         <div className="relative z-10 flex flex-col items-center justify-center w-full px-12 text-center">
-          {/* Logo */}
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/10">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
+            <img src="/favicon.svg" width="44" height="44" alt="" />
             <span className="font-heading text-headline-md text-white font-bold tracking-tight">Ascent</span>
           </div>
 
@@ -54,25 +49,18 @@ export default function Login() {
             Where students<br />meet opportunity.
           </h2>
           <p className="text-body-lg text-white/70 max-w-sm">
-            Connect with top employers, track your applications, and launch your career — all in one place.
+            Discover internships, track every application, and stay organized from submission to decision.
           </p>
-
-
         </div>
 
-        {/* Decorative shapes */}
         <div className="absolute -bottom-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-2xl" />
         <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-white/5 blur-2xl" />
       </div>
 
-      {/* ─── Right Form Panel ─── */}
       <div className="flex-1 flex items-center justify-center bg-background px-6 py-12">
         <div className="w-full max-w-[420px]">
-          {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-9 h-9 rounded-xl bg-primary-container/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-primary" />
-            </div>
+            <img src="/favicon.svg" width="32" height="32" alt="" />
             <span className="font-heading text-headline-sm text-foreground font-bold">Ascent</span>
           </div>
 
@@ -86,7 +74,6 @@ export default function Login() {
               </div>
             )}
 
-            {/* Email */}
             <div className="space-y-1.5">
               <label htmlFor="email" className="text-label-md font-semibold text-foreground">Email</label>
               <div className="relative">
@@ -103,7 +90,6 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Password */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="password" className="text-label-md font-semibold text-foreground">Password</label>
@@ -130,7 +116,6 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={isLoading}
@@ -140,14 +125,12 @@ export default function Login() {
             </button>
           </form>
 
-          {/* Divider */}
           <div className="flex items-center gap-4 my-6">
             <div className="flex-1 h-px bg-border/20" />
             <span className="text-label-sm text-muted-foreground">or continue with</span>
             <div className="flex-1 h-px bg-border/20" />
           </div>
 
-          {/* Social buttons */}
           <div className="flex gap-3">
             <button
               type="button"
@@ -171,7 +154,6 @@ export default function Login() {
             </button>
           </div>
 
-          {/* Footer link */}
           <p className="text-center text-body-sm text-muted-foreground mt-8">
             Don&apos;t have an account?{" "}
             <Link to="/register" className="text-primary font-semibold hover:underline underline-offset-4">

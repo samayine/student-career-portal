@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate, Link, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
 import { authApi } from "@/api/auth"
-import { Eye, EyeOff, Mail, Lock, User, Sparkles, ArrowRight, Briefcase, GraduationCap } from "lucide-react"
+import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Briefcase, GraduationCap } from "lucide-react"
 
 export default function Register() {
   const [params] = useSearchParams()
@@ -39,8 +39,8 @@ export default function Register() {
         role: formData.role,
       })
       navigate("/dashboard")
-    } catch (err: any) {
-      setError(err.message || "Failed to register")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to register")
     } finally {
       setIsLoading(false)
     }
@@ -48,17 +48,12 @@ export default function Register() {
 
   return (
     <div className="min-h-screen pt-16 flex">
-      {/* ─── Left Branded Panel ─── */}
       <div className="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-gradient-to-br from-[hsl(var(--primary-container))] via-[hsl(var(--secondary-container))] to-[hsl(245,50%,15%)]">
-        {/* Gradient mesh overlay */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(99,102,241,0.3)_0%,transparent_50%),radial-gradient(circle_at_70%_80%,rgba(45,212,191,0.2)_0%,transparent_50%)]" />
 
         <div className="relative z-10 flex flex-col items-center justify-center w-full px-12 text-center">
-          {/* Logo */}
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/10">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
+            <img src="/favicon.svg" width="44" height="44" alt="" />
             <span className="font-heading text-headline-md text-white font-bold tracking-tight">Ascent</span>
           </div>
 
@@ -69,12 +64,11 @@ export default function Register() {
             Find an internship, apply for your first full-time role, or hire students for your team.
           </p>
 
-          {/* Feature Badges */}
           <div className="grid grid-cols-2 gap-4 mt-12 w-full max-w-sm text-left">
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
               <GraduationCap className="w-6 h-6 text-white mb-2" />
               <p className="font-heading text-headline-xs text-white font-bold">For Students</p>
-              <p className="text-body-sm text-white/60 mt-1">Direct access to hiring teams and automated tracking.</p>
+              <p className="text-body-sm text-white/60 mt-1">Status updates and full application history.</p>
             </div>
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
               <Briefcase className="w-6 h-6 text-white mb-2" />
@@ -84,19 +78,14 @@ export default function Register() {
           </div>
         </div>
 
-        {/* Decorative shapes */}
         <div className="absolute -bottom-20 -left-20 w-64 h-64 rounded-full bg-white/5 blur-2xl" />
         <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full bg-white/5 blur-2xl" />
       </div>
 
-      {/* ─── Right Form Panel ─── */}
       <div className="flex-1 flex items-center justify-center bg-background px-6 py-12">
         <div className="w-full max-w-[460px]">
-          {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-6 lg:hidden">
-            <div className="w-9 h-9 rounded-xl bg-primary-container/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-primary" />
-            </div>
+            <img src="/favicon.svg" width="32" height="32" alt="" />
             <span className="font-heading text-headline-sm text-foreground font-bold">Ascent</span>
           </div>
 
@@ -110,7 +99,6 @@ export default function Register() {
               </div>
             )}
 
-            {/* Role Selector Tabs */}
             <div className="space-y-1.5">
               <label className="text-label-md font-semibold text-foreground">I want to join as</label>
               <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[hsl(var(--surface-lowest))] border border-border/20">
@@ -139,7 +127,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Name Fields */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label htmlFor="firstName" className="text-label-md font-semibold text-foreground">First name</label>
@@ -175,7 +162,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Email */}
             <div className="space-y-1.5">
               <label htmlFor="email" className="text-label-md font-semibold text-foreground">Email</label>
               <div className="relative">
@@ -193,7 +179,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Password */}
             <div className="space-y-1.5">
               <label htmlFor="password" className="text-label-md font-semibold text-foreground">Password</label>
               <div className="relative">
@@ -220,7 +205,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Terms notice */}
             <p className="text-body-xs text-muted-foreground">
               By registering, you agree to our{" "}
               <Link to="/terms" className="text-primary hover:underline underline-offset-4">Terms of Service</Link>{" "}
@@ -228,7 +212,6 @@ export default function Register() {
               <Link to="/privacy" className="text-primary hover:underline underline-offset-4">Privacy Policy</Link>.
             </p>
 
-            {/* Submit button */}
             <button
               type="submit"
               disabled={isLoading}
@@ -238,14 +221,12 @@ export default function Register() {
             </button>
           </form>
 
-          {/* Divider */}
           <div className="flex items-center gap-4 my-5">
             <div className="flex-1 h-px bg-border/20" />
             <span className="text-label-sm text-muted-foreground">or register with</span>
             <div className="flex-1 h-px bg-border/20" />
           </div>
 
-          {/* Social buttons */}
           <div className="flex gap-3">
             <button
               type="button"
@@ -269,7 +250,6 @@ export default function Register() {
             </button>
           </div>
 
-          {/* Footer link */}
           <p className="text-center text-body-sm text-muted-foreground mt-6">
             Already have an account?{" "}
             <Link to="/login" className="text-primary font-semibold hover:underline underline-offset-4">

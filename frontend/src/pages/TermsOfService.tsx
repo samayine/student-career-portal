@@ -3,7 +3,7 @@ export default function TermsOfService() {
     {
       title: "1. Acceptance of Terms",
       content:
-        "By accessing or using Student Career Portal (the \"Platform\"), you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any of these terms, you are prohibited from using the Platform.",
+        "By accessing or using Ascent (the \"Platform\"), you agree to be bound by these Terms of Service and all applicable laws and regulations. If you do not agree with any of these terms, you are prohibited from using the Platform.",
     },
     {
       title: "2. Use of the Platform",
@@ -28,7 +28,7 @@ export default function TermsOfService() {
     {
       title: "6. Intellectual Property",
       content:
-        "The Platform and its original content, features, and functionality are and will remain the exclusive property of Student Career Portal and its licensors. Our trademarks may not be used in connection with any product or service without prior written consent.",
+        "The Platform and its original content, features, and functionality are and will remain the exclusive property of Ascent and its licensors. Our trademarks may not be used in connection with any product or service without prior written consent.",
     },
     {
       title: "7. Privacy",
@@ -43,7 +43,7 @@ export default function TermsOfService() {
     {
       title: "9. Limitation of Liability",
       content:
-        "To the fullest extent permitted by applicable law, Student Career Portal shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of profits, data, or goodwill, arising from your use of or inability to use the Platform.",
+        "To the fullest extent permitted by applicable law, Ascent shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of profits, data, or goodwill, arising from your use of or inability to use the Platform.",
     },
     {
       title: "10. Changes to Terms",
@@ -53,13 +53,12 @@ export default function TermsOfService() {
     {
       title: "11. Contact Us",
       content:
-        "If you have any questions about these Terms, please contact us at legal@studentcareerportal.com. We aim to respond to all inquiries within 2–3 business days.",
+        "If you have any questions about these Terms, please contact us at legal@ascent.example. We aim to respond to all inquiries within 2–3 business days.",
     },
   ]
 
   return (
-    <div className="bg-background min-h-screen">
-      {/* Header */}
+    <div className="bg-background min-h-screen pt-16">
       <div className="border-b bg-muted/30">
         <div className="container mx-auto px-4 py-16 max-w-3xl">
           <div className="inline-flex items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground mb-6">
@@ -70,12 +69,11 @@ export default function TermsOfService() {
             Last updated: <span className="font-medium text-foreground">August 15, 2026</span>
           </p>
           <p className="mt-4 text-muted-foreground leading-relaxed max-w-2xl">
-            Please read these Terms of Service carefully before using Student Career Portal. These terms govern your access to and use of our services.
+            Please read these Terms of Service carefully before using Ascent. These terms govern your access to and use of our services.
           </p>
         </div>
       </div>
 
-      {/* Content */}
       <div className="container mx-auto px-4 py-16 max-w-3xl">
         <div className="space-y-10">
           {sections.map((section) => (
@@ -87,12 +85,11 @@ export default function TermsOfService() {
           ))}
         </div>
 
-        {/* Footer note */}
         <div className="mt-12 p-6 rounded-2xl bg-muted/50 border border-border">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            By continuing to use Student Career Portal, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service. For questions or concerns, reach out to our team at{" "}
-            <a href="mailto:legal@studentcareerportal.com" className="text-foreground underline underline-offset-4 hover:text-primary transition-colors">
-              legal@studentcareerportal.com
+            By continuing to use Ascent, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service. For questions or concerns, reach out to our team at{" "}
+            <a href="mailto:legal@ascent.example" className="text-foreground underline underline-offset-4 hover:text-primary transition-colors">
+              legal@ascent.example
             </a>
             .
           </p>

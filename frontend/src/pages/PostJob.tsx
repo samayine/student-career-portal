@@ -37,8 +37,8 @@ function CreateCompanyForm({ onCreated }: { onCreated: (c: Company) => void }) {
         token
       )
       onCreated(company)
-    } catch (err: any) {
-      setError(err.message || "Failed to create company")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create company")
     } finally {
       setIsLoading(false)
     }
@@ -47,8 +47,8 @@ function CreateCompanyForm({ onCreated }: { onCreated: (c: Company) => void }) {
   return (
     <div className="bg-card border rounded-2xl p-8 max-w-xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2.5 bg-blue-100 dark:bg-blue-900/30 rounded-xl">
-          <Building2 className="w-5 h-5 text-blue-600" />
+        <div className="p-2.5 bg-primary/10 rounded-xl">
+          <Building2 className="w-5 h-5 text-primary" />
         </div>
         <div>
           <h2 className="text-xl font-bold">Create your company profile</h2>
@@ -68,12 +68,12 @@ function CreateCompanyForm({ onCreated }: { onCreated: (c: Company) => void }) {
             type="file" 
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-            className="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900/40 dark:file:text-blue-300 dark:hover:file:bg-blue-900/60"
+            className="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="name">Company Name *</Label>
-          <Input id="name" name="name" required value={form.name} onChange={handle} placeholder="Acme Corp" />
+          <Input id="name" name="name" required value={form.name} onChange={handle} placeholder="Northstar Labs" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="industry">Industry</Label>
@@ -85,7 +85,7 @@ function CreateCompanyForm({ onCreated }: { onCreated: (c: Company) => void }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="website">Website</Label>
-          <Input id="website" name="website" type="url" value={form.website} onChange={handle} placeholder="https://acme.com" />
+          <Input id="website" name="website" type="url" value={form.website} onChange={handle} placeholder="https://example.com" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="description">About the Company</Label>
@@ -96,7 +96,7 @@ function CreateCompanyForm({ onCreated }: { onCreated: (c: Company) => void }) {
             onChange={handle}
             rows={3}
             placeholder="Tell candidates about your company..."
-            className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-muted-foreground"
+            className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/40 placeholder:text-muted-foreground"
           />
         </div>
         <Button type="submit" className="w-full" disabled={isLoading}>

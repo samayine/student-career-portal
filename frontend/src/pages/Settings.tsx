@@ -33,13 +33,12 @@ export default function Settings() {
         token
       )
       
-      // Refresh auth context so navbar updates immediately
       await refreshSession()
-      
+
       setSuccess(true)
       setTimeout(() => setSuccess(false), 3000)
-    } catch (err: any) {
-      setError(err.message || "Failed to update profile")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update profile")
     } finally {
       setIsLoading(false)
     }
@@ -58,7 +57,7 @@ export default function Settings() {
 
       <div className="bg-card border rounded-xl overflow-hidden shadow-sm">
         <div className="p-6 border-b bg-muted/20 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xl font-bold shadow-sm">
+          <div className="w-16 h-16 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xl font-bold uppercase">
             {firstName.charAt(0) || user.first_name.charAt(0)}
             {lastName.charAt(0) || user.last_name.charAt(0)}
           </div>
@@ -70,7 +69,7 @@ export default function Settings() {
 
         <div className="p-6">
           {error && (
-            <div className="mb-6 p-4 bg-red-50 text-red-700 border border-red-200 rounded-lg flex items-start gap-3">
+            <div role="alert" className="mb-6 p-4 bg-destructive/10 text-destructive border border-destructive/20 rounded-lg flex items-start gap-3">
               <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0" />
               <div>
                 <h4 className="font-semibold text-sm">Update Failed</h4>
@@ -80,7 +79,7 @@ export default function Settings() {
           )}
 
           {success && (
-            <div className="mb-6 p-4 bg-green-50 text-green-700 border border-green-200 rounded-lg flex items-center gap-3">
+            <div role="status" className="mb-6 p-4 bg-primary/10 text-primary border border-primary/20 rounded-lg flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
               <p className="text-sm font-medium">Your profile has been updated successfully.</p>
             </div>

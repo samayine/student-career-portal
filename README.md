@@ -1,30 +1,30 @@
 # Ascent
 
-Ascent is a job portal for students and employers. A student can find an internship, save it, submit a résumé and track the hiring decision. The employer reviews the same application, changes its status and closes the posting when hiring ends.
+Job discovery and hiring platform for candidates and employers — searchable roles, private résumés, and concurrency-safe application tracking.
 
 ![Ascent job search with three openings from the demo database](docs/ascent.png)
 
 ## Try the hiring workflow
 
-Start the API and web app below, then open [Ascent](http://localhost:5173). The seed script creates demo accounts with the shared password `password123`. Use them only in a local development database.
+Start the API and web app below, then open [Ascent](http://localhost:5173). The seed script creates local development accounts with the shared password `password123`. Use them only in a local database.
 
-1. Sign in as `student@example.com`. Filter for internships, open **Data Science Intern**, save it and apply with a sample PDF.
+1. Sign in as `candidate@example.com`. Filter for internships, open **Data Science Intern**, save it and apply with a sample PDF.
 2. In a private window, sign in as `employer1@example.com`. Open that job from the dashboard, download the submitted résumé and shortlist the candidate.
-3. Select **Refresh** on the student dashboard and expand the application to see when it was shortlisted. The other employer, `employer2@example.com`, can manage only their own listings.
+3. Select **Refresh** on the candidate dashboard and expand the application to see when it was shortlisted. The other employer, `employer2@example.com`, can manage only their own listings.
 
-## Student workspace
+## Candidate workspace
 
 **My job search** groups applications by progress, decisions and withdrawals. Expand a role to see the recorded timeline, review your cover letter and download the résumé you submitted. The profile checklist tracks your bio, education, skills and default résumé. Changing that PDF affects future applications only.
 
-You can withdraw while an application is applied, reviewed or shortlisted. Confirming removes it from the employer’s candidate list and keeps it in your history. Withdrawal is permanent for that posting, so use a separate test application when trying this in the demo.
+You can withdraw while an application is applied, reviewed or shortlisted. Confirming removes it from the employer’s candidate list and keeps it in your history. Withdrawal is permanent for that posting, so use a separate test application when trying this locally.
 
-[Application tracker](docs/student-tracker.png) · [Mobile timeline](docs/student-mobile.png) · [Browser test fixtures](frontend/tests/student.spec.ts)
+[Application tracker](docs/tracker.png) · [Mobile timeline](docs/tracker-mobile.png) · [Browser test fixtures](frontend/tests/candidate.spec.ts)
 
 ## Employer workspace
 
 The hiring overview counts applications across all your postings. It shows which roles are still open, how many applications arrived in the last seven days, and which submissions are awaiting review. Use the posting filters to find a role, then open it to search by candidate name or email. Select a name to read the cover letter and download the résumé.
 
-The five stage filters show how many applicants match your search at each stage. Changing a stage updates the counts and the student's status. Use **Edit posting** to change a role, or **Close posting** to stop new applications while keeping existing candidates available for review.
+The five stage filters show how many applicants match your search at each stage. Changing a stage updates the counts and the candidate's status. Use **Edit posting** to change a role, or **Close posting** to stop new applications while keeping existing candidates available for review.
 
 [Desktop overview](docs/hiring-overview.png) · [Candidate pipeline](docs/candidate-pipeline.png) · [Mobile review](docs/candidate-mobile.png) · [Browser test fixtures](frontend/tests/employer.spec.ts)
 
@@ -34,7 +34,7 @@ Use Python 3.12, [uv](https://docs.astral.sh/uv/), PostgreSQL 16, Node.js 22.12+
 
 ### API
 
-Create a PostgreSQL database named `career_portal`. Set `DATABASE_URL` to its asyncpg connection URL in `backend/.env`. Copy the example only on first setup.
+Create a PostgreSQL database named `ascent`. Set `DATABASE_URL` to its asyncpg connection URL in `backend/.env`. Copy the example only on first setup.
 
 ```bash
 cd backend
@@ -63,7 +63,7 @@ The default API base is `http://localhost:8000/api`. Override it with `VITE_API_
 
 | Concern | Implementation |
 | --- | --- |
-| Concurrent applications | A PostgreSQL unique constraint and a conflict-aware insert guarantee one application per student and job. |
+| Concurrent applications | A PostgreSQL unique constraint and a conflict-aware insert guarantee one application per candidate and job. |
 | Résumé access | The API checks ownership or a matching application before serving a download. Public company logos use a separate endpoint. |
 | Search | PostgreSQL sorts before pagination. The URL stores filters, page and sort order. The response includes the full result count. |
 | Frontend structure | React Router handles navigation. Shared components under `features/jobs` handle job cards, search, presentation and the application dialog. |

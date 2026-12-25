@@ -2,8 +2,8 @@ import asyncio
 import os
 import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -24,6 +24,7 @@ DATABASE = os.getenv("TEST_DATABASE_URL")
 @unittest.skipUnless(DATABASE, "Set TEST_DATABASE_URL to a migrated PostgreSQL test database")
 class HiringTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        assert DATABASE is not None
         engine = create_async_engine(DATABASE)
         self.addAsyncCleanup(engine.dispose)
         self.sessions = sessions = async_sessionmaker(engine, expire_on_commit=False)
@@ -63,7 +64,7 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
                     ("Designer", JobStatus.ACTIVE, None, 900),
                     ("Closed", JobStatus.CLOSED, None, None),
                     ("Draft", JobStatus.DRAFT, None, None),
-                    ("Expired", JobStatus.ACTIVE, datetime.now(timezone.utc) - timedelta(days=1), None),
+                    ("Expired", JobStatus.ACTIVE, datetime.now(UTC) - timedelta(days=1), None),
                 ]
             ]
             db.add_all(jobs)
@@ -170,6 +171,7 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
     async def test_summary_counts_all_owned_postings_independent_of_page(self):
         async with self.sessions.begin() as db:
             first = await db.get(Job, self.job)
+            assert first is not None
             db.add_all([
                 Job(company_id=first.company_id, posted_by=first.posted_by,
                     title=f"Engineer {i}", description="Another opening")
@@ -180,7 +182,7 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
         async with self.sessions.begin() as db:
             await db.execute(
                 update(JobApplication).where(JobApplication.job_id == self.second)
-                .values(applied_at=datetime.now(timezone.utc) - timedelta(days=8))
+                .values(applied_at=datetime.now(UTC) - timedelta(days=8))
             )
 
         summary = (await self.client.get("me/hiring-summary", headers=self.owner)).json()
@@ -202,6 +204,7 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
     async def test_pipeline_filters_pagination_and_conflict(self):
         async with self.sessions.begin() as db:
             student = await db.get(User, self.student_id)
+            assert student is not None
             student.first_name = "Ada"
             student.last_name = "Lovelace"
             email = student.email
@@ -256,7 +259,7 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
         company = (await self.client.get("companies/me", headers=self.owner)).json()
         payload = {
             "company_id": company["id"], "title": "Software engineer", "description": "Build a job portal.",
-            "salary_min": 100, "salary_max": 500, "deadline": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
+            "salary_min": 100, "salary_max": 500, "deadline": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
         }
         invalid = await self.client.post("jobs", headers=self.owner, json=payload | {"salary_min": 700})
         self.assertEqual(invalid.status_code, 400)

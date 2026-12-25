@@ -5,10 +5,16 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import User, StudentProfile, UserRole
-from app.schemas.user import UserReadWithProfile, StudentProfileUpdate, StudentProfileRead, UserUpdate, UserRead
+from app.models.user import StudentProfile, User, UserRole
+from app.schemas.user import (
+    StudentProfileRead,
+    StudentProfileUpdate,
+    UserRead,
+    UserReadWithProfile,
+    UserUpdate,
+)
 from app.services.resumes import validate_resume
-from app.utils.exceptions import ForbiddenException, NotFoundException
+from app.utils.exceptions import ForbiddenException
 
 router = APIRouter(prefix="/users", tags=["Users"])
 

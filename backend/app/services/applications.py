@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -10,7 +10,10 @@ from app.models.user import User, UserRole
 from app.schemas.job import ApplicationCreate, ApplicationStatusUpdate
 from app.services.resumes import validate_resume
 from app.utils.exceptions import (
-    BadRequestException, ConflictException, ForbiddenException, NotFoundException,
+    BadRequestException,
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
 )
 
 
@@ -24,7 +27,7 @@ async def submit_application(
     job = await db.scalar(select(Job).where(Job.id == job_id).with_for_update(read=True))
     if not job or job.status == JobStatus.DRAFT:
         raise NotFoundException("Job")
-    if job.status != JobStatus.ACTIVE or (job.deadline and job.deadline <= datetime.now(timezone.utc)):
+    if job.status != JobStatus.ACTIVE or (job.deadline and job.deadline <= datetime.now(UTC)):
         raise BadRequestException("This job is no longer accepting applications")
     await validate_resume(db, student.id, data.resume_url)
 
@@ -51,7 +54,7 @@ async def _transition(
     if application.status == ApplicationStatus.WITHDRAWN:
         raise ConflictException("This application was withdrawn.")
     if target != application.status:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         application.status = target
         application.updated_at = now
         db.add(ApplicationChange(application_id=application.id, status=target, changed_at=now))

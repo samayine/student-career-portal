@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -8,7 +8,7 @@ from sqlalchemy.orm import contains_eager
 
 from app.models.job import ApplicationStatus, Job, JobApplication, JobStatus
 from app.models.user import User
-from app.schemas.job import CandidatePage, HiringSummary
+from app.schemas.job import ApplicationReadWithStudent, CandidatePage, HiringSummary
 from app.utils.exceptions import BadRequestException
 
 HIRING_STAGES = tuple(stage for stage in ApplicationStatus if stage != ApplicationStatus.WITHDRAWN)
@@ -22,7 +22,7 @@ def open_posting():
 def validate_posting(job: Job, *, check_deadline: bool) -> None:
     if job.salary_min is not None and job.salary_max is not None and job.salary_min > job.salary_max:
         raise BadRequestException("Maximum salary must be at least the minimum salary.")
-    if check_deadline and job.deadline and job.deadline <= datetime.now(timezone.utc):
+    if check_deadline and job.deadline and job.deadline <= datetime.now(UTC):
         raise BadRequestException("Choose a future application deadline or clear the date.")
 
 
@@ -32,7 +32,7 @@ async def hiring_summary(db: AsyncSession, owner_id: UUID) -> HiringSummary:
         .where(Job.posted_by == owner_id)
     )).one()
 
-    since = datetime.now(timezone.utc) - timedelta(days=7)
+    since = datetime.now(UTC) - timedelta(days=7)
     rows = await db.execute(
         select(
             JobApplication.status,
@@ -73,7 +73,8 @@ async def candidate_page(
         .group_by(JobApplication.status)
     )
     stages = dict.fromkeys(HIRING_STAGES, 0)
-    stages.update(rows.all())
+    for row_stage, count in rows.all():
+        stages[row_stage] = count
     if stage:
         filters.append(JobApplication.status == stage)
     ordering = {
@@ -90,5 +91,7 @@ async def candidate_page(
         .offset(skip).limit(limit)
     )
     return CandidatePage(
-        items=items.all(), stages=stages, total=stages[stage] if stage else sum(stages.values())
+        items=[ApplicationReadWithStudent.model_validate(item) for item in items.all()],
+        stages=stages,
+        total=stages[stage] if stage else sum(stages.values()),
     )

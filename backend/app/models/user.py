@@ -1,12 +1,19 @@
-import uuid
-from datetime import datetime, timezone
-from enum import Enum
+from __future__ import annotations
 
-from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, String, text, ForeignKey
+import uuid
+from datetime import UTC, datetime
+from enum import Enum
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, text
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from sqlalchemy.orm import relationship
+
+if TYPE_CHECKING:
+    from app.models.job import Company, Job, JobApplication
 
 
 class UserRole(str, Enum):
@@ -18,71 +25,75 @@ class UserRole(str, Enum):
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    email = Column(String, unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False)
-    
-    first_name = Column(String, nullable=False)
-    last_name = Column(String, nullable=False)
-    
-    role = Column(SQLEnum(UserRole), default=UserRole.STUDENT, nullable=False)
-    
-    is_active = Column(Boolean, default=True, nullable=False)
-    
-    created_at = Column(
+    email: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(String, nullable=False)
+
+    first_name: Mapped[str] = mapped_column(String, nullable=False)
+    last_name: Mapped[str] = mapped_column(String, nullable=False)
+
+    role: Mapped[UserRole] = mapped_column(SQLEnum(UserRole), default=UserRole.STUDENT, nullable=False)
+
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         server_default=text("now()"),
         nullable=False,
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         server_default=text("now()"),
         nullable=False,
     )
 
-    # Relationships (defined here; back-populated from job.py)
-    company = relationship("Company", back_populates="owner", uselist=False)
-    posted_jobs = relationship("Job", foreign_keys="Job.posted_by", back_populates="poster")
-    applications = relationship("JobApplication", foreign_keys="JobApplication.student_id", back_populates="student")
-    saved_jobs = relationship("Job", secondary="saved_jobs", back_populates="saved_by")
-    profile = relationship("StudentProfile", back_populates="user", uselist=False)
+    company: Mapped[Company | None] = relationship("Company", back_populates="owner", uselist=False)
+    posted_jobs: Mapped[list[Job]] = relationship("Job", foreign_keys="Job.posted_by", back_populates="poster")
+    applications: Mapped[list[JobApplication]] = relationship(
+        "JobApplication", foreign_keys="JobApplication.student_id", back_populates="student"
+    )
+    saved_jobs: Mapped[list[Job]] = relationship("Job", secondary="saved_jobs", back_populates="saved_by")
+    profile: Mapped[StudentProfile | None] = relationship("StudentProfile", back_populates="user", uselist=False)
+
 
 class StudentProfile(Base):
     __tablename__ = "student_profiles"
 
-    id = Column(
+    id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
-    
-    bio = Column(String, nullable=True)
-    education = Column(String, nullable=True)
-    skills = Column(String, nullable=True)
-    default_resume_url = Column(String, nullable=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
 
-    created_at = Column(
+    bio: Mapped[str | None] = mapped_column(String, nullable=True)
+    education: Mapped[str | None] = mapped_column(String, nullable=True)
+    skills: Mapped[str | None] = mapped_column(String, nullable=True)
+    default_resume_url: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         server_default=text("now()"),
         nullable=False,
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         server_default=text("now()"),
         nullable=False,
     )
 
-    user = relationship("User", back_populates="profile")
+    user: Mapped[User] = relationship("User", back_populates="profile")

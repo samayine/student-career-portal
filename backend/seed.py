@@ -1,9 +1,8 @@
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session_maker
 from app.models.job import Company, Job, JobStatus, JobType
@@ -119,7 +118,7 @@ async def seed_database():
                     job_type=JobType.FULL_TIME,
                     salary_min=80000,
                     salary_max=110000,
-                    deadline=datetime.now(timezone.utc) + timedelta(days=30),
+                    deadline=datetime.now(UTC) + timedelta(days=30),
                     status=JobStatus.ACTIVE,
                     company_id=company1.id,
                     posted_by=employer1.id,
@@ -133,7 +132,7 @@ async def seed_database():
                     job_type=JobType.INTERNSHIP,
                     salary_min=40000,
                     salary_max=60000,
-                    deadline=datetime.now(timezone.utc) + timedelta(days=15),
+                    deadline=datetime.now(UTC) + timedelta(days=15),
                     status=JobStatus.ACTIVE,
                     company_id=company1.id,
                     posted_by=employer1.id,
@@ -155,7 +154,7 @@ async def seed_database():
                     job_type=JobType.FULL_TIME,
                     salary_min=90000,
                     salary_max=130000,
-                    deadline=datetime.now(timezone.utc) + timedelta(days=45),
+                    deadline=datetime.now(UTC) + timedelta(days=45),
                     status=JobStatus.ACTIVE,
                     company_id=company2.id,
                     posted_by=employer2.id,
@@ -169,7 +168,7 @@ async def seed_database():
                     job_type=JobType.PART_TIME,
                     salary_min=50000,
                     salary_max=70000,
-                    deadline=datetime.now(timezone.utc) + timedelta(days=60),
+                    deadline=datetime.now(UTC) + timedelta(days=60),
                     status=JobStatus.ACTIVE,
                     company_id=company2.id,
                     posted_by=employer2.id,

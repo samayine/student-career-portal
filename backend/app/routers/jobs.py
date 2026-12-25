@@ -1,8 +1,8 @@
-from typing import List, Literal, Optional
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import func, select, delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,7 +21,12 @@ from app.schemas.job import (
     JobUpdate,
 )
 from app.services.hiring import hiring_summary, open_posting, validate_posting
-from app.utils.exceptions import BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException
+from app.utils.exceptions import (
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+    UnauthorizedException,
+)
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 company_router = APIRouter(prefix="/companies", tags=["Companies"])
@@ -61,7 +66,7 @@ async def create_company(
     return company
 
 
-@company_router.get("", response_model=List[CompanyRead])
+@company_router.get("", response_model=list[CompanyRead])
 async def list_companies(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Company).order_by(Company.name))
     return result.scalars().all()
@@ -79,19 +84,19 @@ async def get_my_company(
     return current_user.company
 
 
-@router.get("", response_model=List[JobListItem])
+@router.get("", response_model=list[JobListItem])
 async def list_jobs(
     response: Response,
     sort: Literal["newest", "salary", "applicants"] = "newest",
-    keyword: Optional[str] = Query(None, description="Search in title, description or company"),
-    location: Optional[str] = Query(None),
-    job_type: Optional[JobType] = Query(None),
-    is_remote: Optional[bool] = Query(None),
-    posted_by_me: Optional[bool] = Query(False),
+    keyword: str | None = Query(None, description="Search in title, description or company"),
+    location: str | None = Query(None),
+    job_type: JobType | None = Query(None),
+    is_remote: bool | None = Query(None),
+    posted_by_me: bool | None = Query(False),
     posting_state: Literal["open", "closed", "expired", "draft"] | None = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
-    current_user: Optional[User] = Depends(get_optional_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """List active jobs with optional filters."""
@@ -277,7 +282,7 @@ async def unsave_job(
     await db.commit()
 
 
-@me_router.get("/saved-jobs", response_model=List[JobListItem])
+@me_router.get("/saved-jobs", response_model=list[JobListItem])
 async def list_saved_jobs(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

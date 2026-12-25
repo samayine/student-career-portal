@@ -1,20 +1,19 @@
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.user import UserRead
 from app.models.job import ApplicationStatus, JobStatus, JobType
+from app.schemas.user import UserRead
 
 
 class CompanyBase(BaseModel):
     name: str = Field(..., min_length=2, max_length=255)
-    description: Optional[str] = None
-    website: Optional[str] = None
-    logo_url: Optional[str] = None
-    location: Optional[str] = None
-    industry: Optional[str] = None
+    description: str | None = None
+    website: str | None = None
+    logo_url: str | None = None
+    location: str | None = None
+    industry: str | None = None
 
 
 class CompanyCreate(CompanyBase):
@@ -32,13 +31,13 @@ class CompanyRead(CompanyBase):
 class JobBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=255)
     description: str = Field(..., min_length=10)
-    requirements: Optional[str] = None
-    location: Optional[str] = Field(None, max_length=255)
+    requirements: str | None = None
+    location: str | None = Field(None, max_length=255)
     is_remote: bool = False
     job_type: JobType = JobType.FULL_TIME
-    salary_min: Optional[int] = Field(None, ge=0, le=2147483647)
-    salary_max: Optional[int] = Field(None, ge=0, le=2147483647)
-    deadline: Optional[datetime] = None
+    salary_min: int | None = Field(None, ge=0, le=2147483647)
+    salary_max: int | None = Field(None, ge=0, le=2147483647)
+    deadline: datetime | None = None
 
 
 class JobCreate(JobBase):
@@ -49,16 +48,16 @@ class JobCreate(JobBase):
 
 class JobUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    title: Optional[str] = Field(None, min_length=3, max_length=255)
-    description: Optional[str] = Field(None, min_length=10)
-    requirements: Optional[str] = None
-    location: Optional[str] = Field(None, max_length=255)
-    is_remote: Optional[bool] = None
-    job_type: Optional[JobType] = None
-    salary_min: Optional[int] = Field(None, ge=0, le=2147483647)
-    salary_max: Optional[int] = Field(None, ge=0, le=2147483647)
+    title: str | None = Field(None, min_length=3, max_length=255)
+    description: str | None = Field(None, min_length=10)
+    requirements: str | None = None
+    location: str | None = Field(None, max_length=255)
+    is_remote: bool | None = None
+    job_type: JobType | None = None
+    salary_min: int | None = Field(None, ge=0, le=2147483647)
+    salary_max: int | None = Field(None, ge=0, le=2147483647)
     deadline: AwareDatetime | None = None
-    status: Optional[JobStatus] = None
+    status: JobStatus | None = None
 
     @field_validator("title", "description", "is_remote", "job_type", "status")
     @classmethod
@@ -88,11 +87,11 @@ class JobListItem(BaseModel):
     """Lightweight schema for job listing pages."""
     id: UUID
     title: str
-    location: Optional[str]
+    location: str | None
     is_remote: bool
     job_type: JobType
-    salary_min: Optional[int]
-    salary_max: Optional[int]
+    salary_min: int | None
+    salary_max: int | None
     status: JobStatus
     deadline: datetime | None
     company: CompanyRead
@@ -103,8 +102,8 @@ class JobListItem(BaseModel):
 
 
 class ApplicationCreate(BaseModel):
-    cover_letter: Optional[str] = None
-    resume_url: Optional[str] = None
+    cover_letter: str | None = None
+    resume_url: str | None = None
 
 
 class ApplicationStatusUpdate(BaseModel):
@@ -119,8 +118,8 @@ class ApplicationWithdrawal(BaseModel):
 class ApplicationRead(BaseModel):
     id: UUID
     status: ApplicationStatus
-    cover_letter: Optional[str]
-    resume_url: Optional[str]
+    cover_letter: str | None
+    resume_url: str | None
     job_id: UUID
     student_id: UUID
     applied_at: datetime

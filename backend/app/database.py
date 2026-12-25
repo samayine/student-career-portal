@@ -5,7 +5,6 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
 
-
 engine = create_async_engine(
     settings.DATABASE_URL,
     hide_parameters=True,
@@ -22,7 +21,6 @@ async_session_maker = async_sessionmaker(
 
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy models."""
-    pass
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:

@@ -30,6 +30,8 @@ jobs:
           version: "0.12.1"
           python-version: "3.12"
       - run: uv sync --locked
+      - run: uv run ruff check app tests seed.py
+      - run: uv run pyright
       - run: uv run alembic upgrade head
       - run: uv run alembic check
       - run: TEST_DATABASE_URL="$DATABASE_URL" uv run python -m unittest discover -s tests -v

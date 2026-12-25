@@ -1,4 +1,3 @@
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -67,7 +66,7 @@ async def get_pipeline(
 
 @router.get(
     "/jobs/{job_id}/applications",
-    response_model=List[ApplicationReadWithStudent],
+    response_model=list[ApplicationReadWithStudent],
     dependencies=[Depends(require_job_access)],
 )
 async def list_job_applications(job_id: UUID, db: AsyncSession = Depends(get_db)):
@@ -101,7 +100,7 @@ async def withdraw(
     return await withdraw_application(db, current_user, application_id, withdrawal.expected_status)
 
 
-@router.get("/me/applications", response_model=List[ApplicationReadWithJob])
+@router.get("/me/applications", response_model=list[ApplicationReadWithJob])
 async def get_my_applications(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

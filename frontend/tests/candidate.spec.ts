@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-const student = { id: "student", role: "student", first_name: "Maya", last_name: "Chen" }
+const candidate = { id: "candidate", role: "candidate", first_name: "Maya", last_name: "Chen" }
 const resume = "/uploads/00000000-0000-4000-8000-000000000000.pdf"
 const profile = { bio: "I design accessible interfaces.", education: "Computer science", skills: "", default_resume_url: resume }
 const applications = [
@@ -11,7 +11,7 @@ const applications = [
   ["Design technologist", "Cloudline", "rejected"],
 ].map(([title, company, status], i) => ({
   id: String(i), status, job_id: String(i), applied_at: "2026-12-10T11:00:00Z",
-  can_withdraw: i < 3, resume_url: resume, cover_letter: "I design tools for student societies.",
+  can_withdraw: i < 3, resume_url: resume, cover_letter: "I design accessible web apps.",
   job: { id: String(i), title, company: { name: company }, status: "active", job_type: "internship", is_remote: true },
   changes: status === "applied" ? [] : [
     ...(i === 0 ? [{ status: "reviewed", changed_at: "2026-12-12T13:00:00Z" }] : []),
@@ -25,8 +25,8 @@ const saved = [
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("token", "test-session"))
-  await page.route("/api/auth/me", route => route.fulfill({ json: student }))
-  await page.route("/api/users/me/profile", route => route.fulfill({ json: { ...student, profile } }))
+  await page.route("/api/auth/me", route => route.fulfill({ json: candidate }))
+  await page.route("/api/users/me/profile", route => route.fulfill({ json: { ...candidate, profile } }))
   await page.route("/api/me/saved-jobs", route => route.fulfill({ json: saved }))
   await page.route("/api/me/applications", route => route.fulfill({ json: applications }))
 })
@@ -43,7 +43,7 @@ test("track a submission, inspect documents and filter decisions", async ({ page
   await expect(page.getByText("3 of 4")).toBeVisible()
   await expect(page.getByRole("link", { name: /Data analyst/ })).toBeVisible()
   await expect(page.getByRole("link", { name: /Product design intern/ })).toHaveCount(0)
-  await page.screenshot({ path: test.info().outputPath("student-tracker.png") })
+  await page.screenshot({ path: test.info().outputPath("tracker.png") })
   await page.getByText("Cover letter").click()
   await expect(page.getByText(applications[0].cover_letter)).toBeVisible()
   await page.getByRole("link", { name: "View job" }).click()
@@ -73,7 +73,7 @@ test("mobile withdrawal requires confirmation and keeps the timeline", async ({ 
   await page.goto("/dashboard?filter=active&job=0")
   const button = page.getByRole("button", { name: "Withdraw application" })
   await expect(button).toBeVisible()
-  await page.screenshot({ fullPage: true, path: test.info().outputPath("student-mobile.png") })
+  await page.screenshot({ fullPage: true, path: test.info().outputPath("tracker-mobile.png") })
   expect(await page.locator("body").evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(375)
   await button.click()
   await page.keyboard.press("Escape")
@@ -107,7 +107,7 @@ test("a concurrent decision refreshes the timeline without a false success", asy
 test("edit profile and remove a saved job while application history is unavailable", async ({ page }) => {
   await page.route("/api/me/applications", route => route.fulfill({ status: 503, json: {} }))
   await page.route("/api/users/me/profile", route => {
-    if (route.request().method() === "GET") return route.fulfill({ json: { ...student, profile } })
+    if (route.request().method() === "GET") return route.fulfill({ json: { ...candidate, profile } })
     const patch = route.request().postDataJSON()
     expect(patch).toEqual({ skills: "Figma, React" })
     return route.fulfill({ json: { ...profile, ...patch, updated_at: "2026-12-20" } })
@@ -130,7 +130,7 @@ test("replace and clear the default résumé without changing an existing submis
   const changes: unknown[] = []
   await page.route("/api/upload", route => route.fulfill({ status: 201, json: { url: replacement } }))
   await page.route("/api/users/me/profile", route => {
-    if (route.request().method() === "GET") return route.fulfill({ json: { ...student, profile } })
+    if (route.request().method() === "GET") return route.fulfill({ json: { ...candidate, profile } })
     const patch = route.request().postDataJSON()
     changes.push(patch)
     return route.fulfill({ json: { ...profile, ...patch, updated_at: String(changes.length) } })

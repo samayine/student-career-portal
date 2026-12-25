@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 interface Props {
   children: ReactNode;
   /** If set, only users with this role can access. Others get redirected. */
-  role?: "student" | "employer" | "admin";
+  role?: "candidate" | "employer" | "admin";
 }
 
 /**

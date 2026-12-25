@@ -42,7 +42,7 @@ function Posting({ job }: { job: Job }) {
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
-  const student = user?.role === "student"
+  const candidate = user?.role === "candidate"
   const company = job.company
   const pay = salary(job)
   const count = job.application_count + Number(applied && !job.has_applied)
@@ -125,15 +125,15 @@ function Posting({ job }: { job: Job }) {
               </Link>
             ) : !accepting(job) ? (
               <p className="text-sm">Applications are closed.</p>
-            ) : student ? (
+            ) : candidate ? (
               <button onClick={() => { setError(""); setShowForm(true) }} className="w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Apply now</button>
             ) : !user ? (
               <Link to="/login" state={{ from: location }} className="block rounded-xl bg-primary py-3 text-center font-semibold text-primary-foreground">Sign in to apply</Link>
             ) : user.id === job.posted_by ? (
               <Link to={`/employer/jobs/${job.id}`} className="text-primary">Manage applications</Link>
-            ) : <p className="text-sm text-muted-foreground">Only students can apply.</p>}
+            ) : <p className="text-sm text-muted-foreground">Only candidates can apply.</p>}
             <div className="mt-3 flex gap-2 text-sm">
-              {student && <button onClick={toggleSaved} aria-pressed={saved} disabled={saving} className="flex flex-1 items-center justify-center gap-2 rounded-lg border py-2.5 hover:bg-muted">
+              {candidate && <button onClick={toggleSaved} aria-pressed={saved} disabled={saving} className="flex flex-1 items-center justify-center gap-2 rounded-lg border py-2.5 hover:bg-muted">
                 <Bookmark size={16} fill={saved ? "currentColor" : "none"} /> {saved ? "Saved" : "Save"}
               </button>}
               <button onClick={copyLink} className="flex flex-1 items-center justify-center gap-2 rounded-lg border py-2.5 hover:bg-muted"><Copy size={16} /> Copy link</button>

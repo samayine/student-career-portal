@@ -13,8 +13,8 @@ const applicants = [
   ["Lina", "Mensah", "reviewed"], ["Daniel", "Kim", "applied"],
 ].map(([first_name, last_name, status], index) => ({
   id: String(index), status, applied_at: "2026-12-15T12:00:00Z",
-  student: { first_name, last_name, email: `${first_name.toLowerCase()}@example.org` },
-  cover_letter: "I design tools for student societies.", resume_url: "/uploads/example.pdf",
+  candidate: { first_name, last_name, email: `${first_name.toLowerCase()}@example.org` },
+  cover_letter: "I design accessible web apps.", resume_url: "/uploads/example.pdf",
 }))
 
 test.beforeEach(async ({ page }) => {
@@ -62,7 +62,7 @@ test("employer searches and reviews applications on a small screen", async ({ pa
     const params = new URL(route.request().url()).searchParams
     const query = params.get("q") ?? ""
     const stage = params.get("stage")
-    const matches = items.filter(row => row.student.email.includes(query))
+    const matches = items.filter(row => row.candidate.email.includes(query))
     const counts = { applied: 0, reviewed: 0, shortlisted: 0, accepted: 0, rejected: 0 }
     for (const item of matches) counts[item.status as keyof typeof counts]++
     const selected = matches.filter(item => !stage || item.status === stage)
@@ -83,7 +83,7 @@ test("employer searches and reviews applications on a small screen", async ({ pa
   await expect(page.getByRole("button", { name: /Applied.*1/ })).toBeVisible()
   expect(page.url()).not.toContain("maya")
   await page.getByRole("button", { name: /Maya Chen/ }).click()
-  await expect(page.getByText("I design tools for student societies.")).toBeVisible()
+  await expect(page.getByText("I design accessible web apps.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Download résumé" })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath("mobile.png"), fullPage: true })
   expect(await page.locator("body").evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(375)

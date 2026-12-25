@@ -6,7 +6,7 @@ import { usersApi } from "@/api/users"
 import { JobCard } from "@/features/jobs/JobCard"
 import { accepting, displayDate } from "@/features/jobs/presentation"
 import ApplicationTracker from "./ApplicationTracker"
-import { ProfileEditor, ProfileProgress } from "./StudentProfile"
+import { ProfileEditor, ProfileProgress } from "./CandidateProfile"
 import { useResource } from "./useResource"
 
 function LoadState({ name, failed, reload }: { name: string; failed: boolean; reload: () => void }) {
@@ -70,7 +70,7 @@ function Deadlines({ jobs }: { jobs: JobListItem[] }) {
   )
 }
 
-export default function StudentDashboard({ token }: { token: string }) {
+export default function CandidateDashboard({ token }: { token: string }) {
   const [params] = useSearchParams()
   const [feedback, setFeedback] = useState("")
   const applications = useResource(applicationsApi.getMyApplications, token)
@@ -113,7 +113,7 @@ export default function StudentDashboard({ token }: { token: string }) {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">My job search</h1>
         <Link to="/jobs" className="action px-3 sm:px-5"><Search size={17} /> Find jobs</Link>
       </div>
-      <nav aria-label="Student dashboard" className="mb-7 mt-6 flex justify-between gap-2 border-b sm:mb-9 sm:justify-start sm:gap-9">
+      <nav aria-label="Candidate dashboard" className="mb-7 mt-6 flex justify-between gap-2 border-b sm:mb-9 sm:justify-start sm:gap-9">
         {tabs.map(({ key, label, icon: Icon }) => (
           <Link key={key} aria-current={key === tab ? "page" : undefined} to={key === "applications" ? "/dashboard" : `?tab=${key}`}
             onClick={() => setFeedback("")}

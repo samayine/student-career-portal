@@ -1,7 +1,7 @@
 import { apiFetch } from "./client"
 import type { User } from "./auth"
 
-export interface StudentProfile {
+export interface CandidateProfile {
   id: string;
   user_id: string;
   bio: string | null;
@@ -13,7 +13,7 @@ export interface StudentProfile {
 }
 
 export interface UserWithProfile extends User {
-  profile: StudentProfile | null;
+  profile: CandidateProfile | null;
 }
 
 export interface ProfileUpdateData {
@@ -33,7 +33,7 @@ export const usersApi = {
     return apiFetch("/users/me/profile", { signal }, token);
   },
 
-  updateMyProfile(data: ProfileUpdateData, token: string): Promise<StudentProfile> {
+  updateMyProfile(data: ProfileUpdateData, token: string): Promise<CandidateProfile> {
     return apiFetch(
       "/users/me/profile",
       {

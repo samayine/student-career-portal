@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useNavigate, Link, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
 import { authApi } from "@/api/auth"
-import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Briefcase, GraduationCap } from "lucide-react"
+import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Briefcase, UserRound } from "lucide-react"
 
 export default function Register() {
   const [params] = useSearchParams()
@@ -11,7 +11,7 @@ export default function Register() {
     lastName: "",
     email: "",
     password: "",
-    role: (params.get("role") === "employer" ? "employer" : "student") as "student" | "employer",
+    role: (params.get("role") === "employer" ? "employer" : "candidate") as "candidate" | "employer",
   })
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -58,16 +58,16 @@ export default function Register() {
           </div>
 
           <h2 className="font-heading text-display-sm text-white font-bold tracking-tight leading-tight mb-4">
-            Accelerate your career<br />from campus to industry.
+            Move your career<br />or team forward.
           </h2>
           <p className="text-body-lg text-white/70 max-w-sm">
-            Find an internship, apply for your first full-time role, or hire students for your team.
+            Discover roles, apply with confidence, or hire great candidates for your team.
           </p>
 
           <div className="grid grid-cols-2 gap-4 mt-12 w-full max-w-sm text-left">
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
-              <GraduationCap className="w-6 h-6 text-white mb-2" />
-              <p className="font-heading text-headline-xs text-white font-bold">For Students</p>
+              <UserRound className="w-6 h-6 text-white mb-2" />
+              <p className="font-heading text-headline-xs text-white font-bold">For Candidates</p>
               <p className="text-body-sm text-white/60 mt-1">Status updates and full application history.</p>
             </div>
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
@@ -104,14 +104,14 @@ export default function Register() {
               <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[hsl(var(--surface-lowest))] border border-border/20">
                 <button
                   type="button"
-                  onClick={() => setFormData((p) => ({ ...p, role: "student" }))}
+                  onClick={() => setFormData((p) => ({ ...p, role: "candidate" }))}
                   className={`flex items-center justify-center gap-2 py-2 rounded-lg text-label-md font-semibold transition-all ${
-                    formData.role === "student"
+                    formData.role === "candidate"
                       ? "bg-primary-container text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <GraduationCap className="w-4 h-4" /> Student
+                  <UserRound className="w-4 h-4" /> Candidate
                 </button>
                 <button
                   type="button"

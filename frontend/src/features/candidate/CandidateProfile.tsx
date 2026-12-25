@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, CheckCircle2, Circle, Upload } from "lucide-react"
 import { uploadsApi } from "@/api/jobs"
-import { usersApi, type ProfileUpdateData, type StudentProfile } from "@/api/users"
+import { usersApi, type CandidateProfile, type ProfileUpdateData } from "@/api/users"
 import ResumeDownload from "@/components/ResumeDownload"
 
 const fields = [
@@ -11,7 +11,7 @@ const fields = [
   { key: "skills", label: "Skills", hint: "e.g. Python, SQL, data visualization" },
 ] as const
 
-export function ProfileProgress({ profile, editing }: { profile: StudentProfile | null; editing: boolean }) {
+export function ProfileProgress({ profile, editing }: { profile: CandidateProfile | null; editing: boolean }) {
   const steps = [...fields, { key: "default_resume_url", label: "Default résumé" } as const]
   const complete = steps.filter(({ key }) => profile?.[key]?.trim()).length
   return (
@@ -39,7 +39,7 @@ export function ProfileProgress({ profile, editing }: { profile: StudentProfile 
 }
 
 export function ProfileEditor({ token, profile, onSave }: {
-  token: string; profile: StudentProfile | null; onSave: (profile: StudentProfile) => void
+  token: string; profile: CandidateProfile | null; onSave: (profile: CandidateProfile) => void
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [remove, setRemove] = useState(false)
@@ -76,7 +76,7 @@ export function ProfileEditor({ token, profile, onSave }: {
 
   return (
     <form onSubmit={save} onChange={() => { setMessage(""); setError("") }} className="rounded-2xl border bg-card p-5 sm:p-7">
-      <h2 className="text-xl font-semibold">Student profile</h2>
+      <h2 className="text-xl font-semibold">Candidate profile</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Keep your notes here for future applications. Your bio, education and skills stay private. Choose which résumé to share when you apply.</p>
       <fieldset key={profile?.updated_at} disabled={saving} className="mt-6 min-w-0 space-y-5 text-sm">
         {fields.map(({ key, label, hint }) => (

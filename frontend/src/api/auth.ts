@@ -5,7 +5,7 @@ export interface User {
   email: string;
   first_name: string;
   last_name: string;
-  role: "student" | "employer" | "admin";
+  role: "candidate" | "employer" | "admin";
   is_active: boolean;
   created_at: string;
 }
@@ -18,7 +18,7 @@ export interface Token {
 
 export type Credentials = { email: string; password: string }
 export type Registration = Credentials & Pick<User, "first_name" | "last_name"> & {
-  role: "student" | "employer"
+  role: "candidate" | "employer"
 }
 
 export const authApi = {
@@ -41,7 +41,7 @@ export const authApi = {
     return apiFetch("/auth/me", {}, token)
   },
 
-  getOAuthUrl(provider: "google" | "github", role: string = "student"): string {
+  getOAuthUrl(provider: "google" | "github", role: string = "candidate"): string {
     return `${API_URL}/auth/oauth/${provider}/authorize?role=${encodeURIComponent(role)}`;
   },
 };

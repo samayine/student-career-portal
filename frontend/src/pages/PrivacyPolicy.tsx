@@ -5,7 +5,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Information You Provide",
-          text: "When you register for an account, we collect your name, email address, password, and role (student or employer). Students may additionally provide their university, graduation year, resume, and profile details. Employers may provide company name, industry, and contact information.",
+          text: "When you register for an account, we collect your name, email address, password, and role (candidate or employer). Candidates may additionally provide education, skills, a résumé, and profile details. Employers may provide company name, industry, and contact information.",
         },
         {
           heading: "Information We Collect Automatically",
@@ -22,7 +22,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Core Service Delivery",
-          text: "We use your information to create and maintain your account, facilitate job applications between students and employers, send service-related notifications, and provide customer support.",
+          text: "We use your information to create and maintain your account, facilitate job applications between candidates and employers, send service-related notifications, and provide customer support.",
         },
         {
           heading: "Improvements and Analytics",

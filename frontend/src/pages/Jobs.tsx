@@ -43,7 +43,7 @@ export default function Jobs() {
     let active = true
     setSaved(null)
     setNotice("")
-    if (user?.role === "student" && token) {
+    if (user?.role === "candidate" && token) {
       savedJobsApi.list(token)
         .then(jobs => { if (active) setSaved(new Set(jobs.map(job => job.id))) })
         .catch(() => { if (active) setNotice("Your saved jobs are unavailable. Reload to try again.") })

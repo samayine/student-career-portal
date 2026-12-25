@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { ArrowUpRight, ChevronDown, RefreshCw } from "lucide-react"
 import { ApiError } from "@/api/client"
-import { applicationsApi, type ApplicationWithJob, type StudentStatus } from "@/api/jobs"
+import { applicationsApi, type ApplicationWithJob, type CandidateStatus } from "@/api/jobs"
 import ResumeDownload from "@/components/ResumeDownload"
 import { CompanyMark } from "@/features/jobs/CompanyMark"
 import { displayDate } from "@/features/jobs/presentation"
 
-const stages: Record<StudentStatus, { label: string; color: string }> = {
+const stages: Record<CandidateStatus, { label: string; color: string }> = {
   applied: { label: "Applied", color: "text-status-applied bg-status-applied/10" },
   reviewed: { label: "Reviewed", color: "text-status-reviewed bg-status-reviewed/10" },
   shortlisted: { label: "Shortlisted", color: "text-status-shortlisted bg-status-shortlisted/10" },

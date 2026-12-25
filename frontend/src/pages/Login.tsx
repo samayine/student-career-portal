@@ -46,7 +46,7 @@ export default function Login() {
           </div>
 
           <h2 className="font-heading text-display-sm text-white font-bold tracking-tight leading-tight mb-4">
-            Where students<br />meet opportunity.
+            Where talent<br />meets opportunity.
           </h2>
           <p className="text-body-lg text-white/70 max-w-sm">
             Discover internships, track every application, and stay organized from submission to decision.
@@ -135,7 +135,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => {
-                window.location.href = authApi.getOAuthUrl("google", "student")
+                window.location.href = authApi.getOAuthUrl("google", "candidate")
               }}
               className="flex-1 h-11 flex items-center justify-center gap-2 bg-muted hover:bg-accent text-foreground text-label-md font-medium rounded-xl border border-border/20 transition-colors"
             >
@@ -145,7 +145,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => {
-                window.location.href = authApi.getOAuthUrl("github", "student")
+                window.location.href = authApi.getOAuthUrl("github", "candidate")
               }}
               className="flex-1 h-11 flex items-center justify-center gap-2 bg-muted hover:bg-accent text-foreground text-label-md font-medium rounded-xl border border-border/20 transition-colors"
             >

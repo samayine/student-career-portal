@@ -52,8 +52,8 @@ test("mobile search recovers from errors and empty results", async ({ page }) =>
   expect(await page.locator("body").evaluate(body => body.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
-test("student can save and submit a résumé, then see the application after reload", async ({ page }) => {
-  const student = { id: "student", role: "student", first_name: "Sam", last_name: "Test" }
+test("candidate can save and submit a résumé, then see the application after reload", async ({ page }) => {
+  const candidate = { id: "candidate", role: "candidate", first_name: "Sam", last_name: "Test" }
   const resume = "/uploads/00000000-0000-4000-8000-000000000000.pdf"
   let submitted = false
   let saved = false
@@ -61,8 +61,8 @@ test("student can save and submit a résumé, then see the application after rel
     const req = route.request()
     switch (new URL(req.url()).pathname) {
       case "/api/auth/login": return route.fulfill({ json: { access_token: "test-session" } })
-      case "/api/auth/me": return route.fulfill({ json: student })
-      case "/api/users/me/profile": return route.fulfill({ json: { ...student, profile: { default_resume_url: resume } } })
+      case "/api/auth/me": return route.fulfill({ json: candidate })
+      case "/api/users/me/profile": return route.fulfill({ json: { ...candidate, profile: { default_resume_url: resume } } })
       case "/api/jobs/first": return route.fulfill({ json: { ...job, has_applied: submitted, is_saved: saved } })
       case "/api/jobs/first/save":
         saved = req.method() === "POST"

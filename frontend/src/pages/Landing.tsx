@@ -19,10 +19,10 @@ export default function Landing() {
           <Terrain />
           <div className="relative py-14 sm:py-20 lg:py-24">
             <p className="mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[.18em] text-primary">
-              <span className="h-px w-7 bg-primary" /> Student careers
+              <span className="h-px w-7 bg-primary" /> Jobs &amp; hiring
             </p>
             <h1 className="text-[clamp(2.75rem,5.5vw,5rem)] font-semibold leading-[1.05] tracking-[-.055em]">
-              Your first job<br /><span className="text-primary">starts here.</span>
+              Your next role<br /><span className="text-primary">starts here.</span>
             </h1>
             <p className="mb-8 mt-5 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
               Find internships and entry-level roles, save your favorites, and track every application.
@@ -49,7 +49,7 @@ export default function Landing() {
             {results.items.map(job => <JobCard key={job.id} job={job} />)}
           </div>
         ) : <SearchState loading={!results} error={error} retry={retry} />}
-        {user?.role !== "student" && (
+        {user?.role !== "candidate" && (
           <div className="mt-12 flex flex-wrap items-center justify-between gap-6 border-t pt-10">
             <div>
               <h2 className="text-xl font-semibold">Hiring for your team?</h2>

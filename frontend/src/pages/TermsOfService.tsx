@@ -16,14 +16,14 @@ export default function TermsOfService() {
         "To access certain features of the Platform, you must register for an account. You agree to provide accurate, current, and complete information during registration and to keep your account information up to date. You are responsible for maintaining the confidentiality of your account credentials.",
     },
     {
-      title: "4. Student Accounts",
+      title: "4. Candidate Accounts",
       content:
-        "Students may create profiles, upload resumes, and apply for job listings posted by verified employers. By submitting an application, you confirm that all information provided is truthful and accurate. We reserve the right to remove any profile that violates our community guidelines.",
+        "Candidates may create profiles, upload résumés, and apply for job listings posted by employers. By submitting an application, you confirm that all information provided is truthful and accurate. We reserve the right to remove any profile that violates our community guidelines.",
     },
     {
       title: "5. Employer Accounts",
       content:
-        "Employers may post job listings and review student applications. All job postings must be for genuine roles. Misleading, fraudulent, or discriminatory postings are strictly prohibited and will result in immediate account termination.",
+        "Employers may post job listings and review candidate applications. All job postings must be for genuine roles. Misleading, fraudulent, or discriminatory postings are strictly prohibited and will result in immediate account termination.",
     },
     {
       title: "6. Intellectual Property",

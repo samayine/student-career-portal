@@ -10,7 +10,7 @@ export type ApplicationStatus =
   | "rejected"
   | "accepted";
 
-export type StudentStatus = ApplicationStatus | "withdrawn"
+export type CandidateStatus = ApplicationStatus | "withdrawn"
 
 export interface Company {
   id: string;
@@ -43,7 +43,7 @@ export interface Job extends JobListItem {
   description: string;
   requirements: string | null;
   has_applied: boolean;
-  application_status: StudentStatus | null;
+  application_status: CandidateStatus | null;
   is_saved: boolean;
   posted_by: string;
   updated_at: string;
@@ -67,7 +67,7 @@ export interface HiringSummary {
 }
 
 export interface CandidatePage {
-  items: ApplicationWithStudent[]
+  items: ApplicationWithCandidate[]
   total: number
   stages: StageCounts
 }
@@ -80,25 +80,25 @@ export interface CandidateQuery {
   skip: number
 }
 
-export interface Application<S extends StudentStatus = ApplicationStatus> {
+export interface Application<S extends CandidateStatus = ApplicationStatus> {
   id: string;
   status: S;
   cover_letter: string | null;
   resume_url: string | null;
   job_id: string;
-  student_id: string;
+  candidate_id: string;
   applied_at: string;
   updated_at: string;
 }
 
-export interface ApplicationWithJob extends Application<StudentStatus> {
+export interface ApplicationWithJob extends Application<CandidateStatus> {
   job: JobListItem
   can_withdraw: boolean
-  changes: { status: StudentStatus; changed_at: string | null }[]
+  changes: { status: CandidateStatus; changed_at: string | null }[]
 }
 
-export interface ApplicationWithStudent extends Application {
-  student: User;
+export interface ApplicationWithCandidate extends Application {
+  candidate: User;
 }
 
 export interface JobQuery {
@@ -203,7 +203,7 @@ export const applicationsApi = {
     return apiFetch(`/jobs/${jobId}/pipeline?${queryString(params)}`, { signal }, token)
   },
 
-  listForJob(jobId: string, token: string): Promise<ApplicationWithStudent[]> {
+  listForJob(jobId: string, token: string): Promise<ApplicationWithCandidate[]> {
     return apiFetch(`/jobs/${jobId}/applications`, {}, token);
   },
 

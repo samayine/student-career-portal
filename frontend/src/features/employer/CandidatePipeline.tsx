@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { ChevronDown, Mail, RefreshCw } from "lucide-react"
 import {
-  applicationsApi, type ApplicationStatus, type ApplicationWithStudent,
+  applicationsApi, type ApplicationStatus, type ApplicationWithCandidate,
   type CandidatePage, type CandidateQuery,
 } from "@/api/jobs"
 import { ApiError } from "@/api/client"
@@ -13,13 +13,13 @@ import { stages, totalApplications } from "./pipeline"
 const initialQuery: CandidateQuery = { q: "", stage: "", sort: "newest", skip: 0, limit: 10 }
 
 function CandidateRow({ application, disabled, onChange }: {
-  application: ApplicationWithStudent
+  application: ApplicationWithCandidate
   disabled: boolean
   onChange: (stage: ApplicationStatus) => void
 }) {
   const [expanded, setExpanded] = useState(false)
-  const { student, id, applied_at, status, cover_letter, resume_url } = application
-  const name = `${student.first_name} ${student.last_name}`
+  const { candidate, id, applied_at, status, cover_letter, resume_url } = application
+  const name = `${candidate.first_name} ${candidate.last_name}`
   const stage = stages.find(item => item.key === status)
   return (
     <article className="border-t p-4 sm:px-6">
@@ -27,11 +27,11 @@ function CandidateRow({ application, disabled, onChange }: {
         <button className="flex min-w-0 flex-1 items-center gap-3 text-left hover:text-primary"
           aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary/10 text-sm font-semibold uppercase text-secondary">
-            {student.first_name[0]}{student.last_name[0]}
+            {candidate.first_name[0]}{candidate.last_name[0]}
           </span>
           <span className="min-w-0">
             <span className="block break-words font-medium">{name}</span>
-            <span className="block truncate text-sm text-muted-foreground">{student.email}</span>
+            <span className="block truncate text-sm text-muted-foreground">{candidate.email}</span>
           </span>
           <ChevronDown size={16} className={`shrink-0 text-muted-foreground ${expanded ? "rotate-180" : ""}`} />
         </button>
@@ -54,7 +54,7 @@ function CandidateRow({ application, disabled, onChange }: {
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-3">
           {resume_url ? <ResumeDownload url={resume_url} /> : <span className="text-muted-foreground">No résumé attached</span>}
-          <a className="inline-flex items-center gap-2 text-primary hover:underline" href={`mailto:${student.email}`}>
+          <a className="inline-flex items-center gap-2 text-primary hover:underline" href={`mailto:${candidate.email}`}>
             <Mail size={16} /> Email candidate
           </a>
         </div>
@@ -103,13 +103,13 @@ export default function CandidatePipeline({ jobId, token }: { jobId: string; tok
     setQuery(previous => ({ ...previous, skip: 0, ...change }))
   }
 
-  async function move(application: ApplicationWithStudent, status: ApplicationStatus) {
+  async function move(application: ApplicationWithCandidate, status: ApplicationStatus) {
     setSaving(true)
     setFeedback("")
     try {
       await applicationsApi.updateStatus(application.id, status, token, application.status)
       const label = stages.find(stage => stage.key === status)?.label
-      setFeedback(`${application.student.first_name} ${application.student.last_name} moved to ${label}.`)
+      setFeedback(`${application.candidate.first_name} ${application.candidate.last_name} moved to ${label}.`)
       setRefresh(value => value + 1)
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
@@ -164,7 +164,7 @@ export default function CandidatePipeline({ jobId, token }: { jobId: string; tok
           <div className="border-t p-10 text-center text-sm">
             {filtered ? (
               <><p>No candidates match these filters.</p><button className="mt-3 text-primary" onClick={() => filter(initialQuery)}>Clear filters</button></>
-            ) : <p>Applications will appear here when students apply.</p>}
+            ) : <p>Applications will appear here when candidates apply.</p>}
           </div>
         ) : (
           <>

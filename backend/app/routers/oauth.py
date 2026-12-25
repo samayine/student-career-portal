@@ -52,7 +52,7 @@ async def callback(
     source, _, remainder = state.partition(".")
     role, _, nonce = remainder.partition(".")
     if (
-        not code or code.startswith("dev_mock_") or not all(credentials(provider))
+        not code or not all(credentials(provider))
         or source != provider or role not in ("student", "employer") or not nonce
         or not secrets.compare_digest(state.encode(), oauth_state.encode())
     ):

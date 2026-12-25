@@ -27,7 +27,7 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch.object(settings, "GOOGLE_CLIENT_SECRET", "secret"))
 
     async def test_public_roles_and_password_validation(self):
-        data = dict(first_name="Sam", last_name="A", email="sam@example.org", password="long enough")
+        data = {"first_name": "Sam", "last_name": "A", "email": "sam@example.org", "password": "long enough"}
         for invalid in ({"role": "admin"}, {"password": "short"}, {"password": "é" * 37}):
             result = await self.client.post("/api/auth/register", json=data | invalid)
             self.assertEqual(result.status_code, 422)
@@ -49,11 +49,19 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(settings, "GOOGLE_CLIENT_ID", ""):
             result = await self.client.get("/api/auth/oauth/google/authorize")
             self.assertIn("provider_unavailable", result.headers["location"])
-        for code, tamper in (("dev_mock_google", False), ("code", True)):
+        for code, tamper in (("", False), ("code", True)):
             state = await self.start_login()
             if tamper:
                 state = state.replace("employer", "student")
-            result = await self.client.get("/api/auth/oauth/google/callback", params=dict(code=code, state=state))
+            result = await self.client.get(
+                "/api/auth/oauth/google/callback", params={"code": code, "state": state}
+            )
+            self.assertIn("oauth_failed", result.headers["location"])
+        with patch("app.routers.oauth.verified_identity", side_effect=ValueError("Unverified email")):
+            state = await self.start_login()
+            result = await self.client.get(
+                "/api/auth/oauth/google/callback", params={"code": "bad-code", "state": state}
+            )
             self.assertIn("oauth_failed", result.headers["location"])
         self.db.scalar.assert_not_called()
 
@@ -65,12 +73,15 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
             for active in (False, True):
                 user.is_active = active
                 result = await self.client.get(
-                    "/api/auth/oauth/google/callback", params=dict(code="code", state=await self.start_login())
+                    "/api/auth/oauth/google/callback",
+                    params={"code": "code", "state": await self.start_login()},
                 )
                 if not active:
                     self.assertIn("oauth_failed", result.headers["location"])
                     self.assertNotIn("oauth_session", result.cookies)
         self.assertEqual(result.headers["location"], f"{settings.FRONTEND_URL}/auth/callback")
         session = await self.client.post("/api/auth/oauth/session")
-        self.assertEqual(decode_token(session.json()["access_token"])["role"], "student")
+        payload = decode_token(session.json()["access_token"])
+        assert payload is not None
+        self.assertEqual(payload["role"], "student")
         self.assertEqual((await self.client.post("/api/auth/oauth/session")).status_code, 401)

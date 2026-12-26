@@ -69,9 +69,13 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         user = User(id=uuid4(), role=UserRole.CANDIDATE, is_active=False)
         self.db.scalar.return_value = user
         identity = Identity(email="sam@example.org", first_name="Sam", last_name="A")
-        with patch("app.routers.oauth.verified_identity", return_value=identity):
+        with (
+            patch("app.routers.oauth.verified_identity", return_value=identity),
+            patch("app.routers.oauth.issue_session", new_callable=AsyncMock) as issue,
+        ):
             for active in (False, True):
                 user.is_active = active
+                issue.return_value = (create_access_token({"sub": str(user.id), "role": user.role}), "refresh")
                 result = await self.client.get(
                     "/api/auth/oauth/google/callback",
                     params={"code": "code", "state": await self.start_login()},
@@ -80,6 +84,7 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
                     self.assertIn("oauth_failed", result.headers["location"])
                     self.assertNotIn("oauth_session", result.cookies)
         self.assertEqual(result.headers["location"], f"{settings.FRONTEND_URL}/auth/callback")
+        self.assertIn("refresh_token", result.cookies)
         session = await self.client.post("/api/auth/oauth/session")
         payload = decode_token(session.json()["access_token"])
         assert payload is not None

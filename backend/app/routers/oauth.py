@@ -11,9 +11,10 @@ from app.config import settings
 from app.database import get_db
 from app.models.user import User, UserRole
 from app.schemas.user import PublicRole
+from app.services.auth import issue_session, set_refresh_cookie
 from app.services.oauth import Provider, authorization_url, credentials, verified_identity
 from app.utils.exceptions import UnauthorizedException
-from app.utils.security import create_access_token, hash_password
+from app.utils.security import hash_password
 
 router = APIRouter(prefix="/oauth", tags=["Authentication"])
 COOKIE_PATH = "/api/auth/oauth"
@@ -74,9 +75,11 @@ async def callback(
     if not user.is_active:
         return redirect("/login?error=oauth_failed")
 
+    access_token, refresh_token = await issue_session(db, user)
     response = redirect("/auth/callback")
+    set_refresh_cookie(response, refresh_token)
     response.set_cookie(
-        "oauth_session", create_access_token({"sub": str(user.id), "role": user.role}),
+        "oauth_session", access_token,
         max_age=60, path=f"{COOKIE_PATH}/session", httponly=True,
         secure=settings.BACKEND_URL.startswith("https:"), samesite="strict",
     )
@@ -90,4 +93,4 @@ async def session(response: Response, oauth_session: str | None = Cookie(None)):
         raise UnauthorizedException()
     response.delete_cookie("oauth_session", path=f"{COOKIE_PATH}/session")
     response.headers["Cache-Control"] = "no-store"
-    return {"access_token": oauth_session}
+    return {"access_token": oauth_session, "token_type": "bearer"}

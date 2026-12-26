@@ -24,7 +24,7 @@ const saved = [
 ]
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("token", "test-session"))
+  await page.route("/api/auth/refresh", route => route.fulfill({ json: { access_token: "test-session", token_type: "bearer" } }))
   await page.route("/api/auth/me", route => route.fulfill({ json: candidate }))
   await page.route("/api/users/me/profile", route => route.fulfill({ json: { ...candidate, profile } }))
   await page.route("/api/me/saved-jobs", route => route.fulfill({ json: saved }))

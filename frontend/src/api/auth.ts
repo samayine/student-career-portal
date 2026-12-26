@@ -12,7 +12,6 @@ export interface User {
 
 export interface Token {
   access_token: string;
-  refresh_token: string;
   token_type: string;
 }
 
@@ -29,11 +28,20 @@ export const authApi = {
   login({ email, password }: Credentials): Promise<Token> {
     return apiFetch("/auth/login", {
       method: "POST",
+      credentials: "include",
       body: new URLSearchParams({ username: email, password }),
     })
   },
 
-  oauthSession(): Promise<Pick<Token, "access_token">> {
+  refresh(): Promise<Token> {
+    return apiFetch("/auth/refresh", { method: "POST", credentials: "include" })
+  },
+
+  logout(): Promise<void> {
+    return apiFetch("/auth/logout", { method: "POST", credentials: "include" })
+  },
+
+  oauthSession(): Promise<Token> {
     return apiFetch("/auth/oauth/session", { method: "POST", credentials: "include" })
   },
 

@@ -18,7 +18,7 @@ const applicants = [
 }))
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("token", "test-session"))
+  await page.route("/api/auth/refresh", route => route.fulfill({ json: { access_token: "test-session", token_type: "bearer" } }))
   await page.route("/api/auth/me", route => route.fulfill({
     json: { id: "owner", first_name: "Alex", role: "employer" },
   }))

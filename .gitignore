@@ -45,6 +45,7 @@ lerna-debug.log*
 *.swo
 *.sublime-project
 *.sublime-workspace
+*.code-workspace
 
 # Operating System
 .DS_Store

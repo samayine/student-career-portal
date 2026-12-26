@@ -14,6 +14,7 @@ from app.models.job import Job, JobApplication
 from app.models.user import User, UserRole
 from app.services.resumes import owned_resume, resume_path, valid_filename
 from app.utils.exceptions import BadRequestException, NotFoundException
+from app.utils.rate_limit import rate_limit
 
 router = APIRouter(tags=["Uploads"])
 
@@ -46,7 +47,7 @@ async def logo(filename: str):
     return FileResponse(path, media_type=f"image/{kind}", headers={"X-Content-Type-Options": "nosniff"})
 
 
-@router.post("/upload", status_code=201)
+@router.post("/upload", status_code=201, dependencies=[Depends(rate_limit("upload", 20, 60))])
 async def upload_file(file: UploadFile, current_user: User = Depends(get_current_user)):
     limit = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     if file.size is not None and file.size > limit:
